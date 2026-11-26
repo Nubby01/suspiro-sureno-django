@@ -5,32 +5,39 @@ archivos estáticos, o queda vacío. El formato es:
 
     imagenes/catalogo-web/rollopizzacatalogo.jpg
 
-Django la resuelve con `{% static %}`. No se guardan rutas de Windows,
-direcciones externas ni archivos de `MEDIA`.
+Django la resuelve con `{% static %}`. No se guardan rutas de Windows
+ni direcciones externas.
 
 Las copias de `static/imagenes/catalogo-web/` son JPEG. La portada
 confirmada de Rollitos de sabores es el PNG real
 `static/imagenes/rollossabores.png`: se referencia, no se convierte.
+También se admite subir una fotografía local, que se guarda allí como JPEG.
 """
 
 import re
+import secrets
+from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from PIL import Image, UnidentifiedImageError
 
 PREFIJO = "imagenes/catalogo-web/"
 PORTADA_ROLLOS = "imagenes/rollossabores.png"
 PATRON_REFERENCIA = re.compile(r"^imagenes/catalogo-web/[a-z0-9]+\.jpg$")
+TAMANO_MAXIMO_SUBIDA = 5 * 1024 * 1024
 MENSAJE_RUTA = (
     "Indique una ruta relativa del catálogo, como "
     "imagenes/catalogo-web/rollopizzacatalogo.jpg, o deje el campo vacío."
 )
 MENSAJE_AUSENTE = "Esa fotografía no está entre las copias optimizadas del catálogo."
+MENSAJE_SUBIDA = (
+    "Sube una imagen JPG o PNG de hasta 5 MB, o elige una fotografía del catálogo."
+)
 AYUDA_REFERENCIA = (
-    "Elija una copia de static/imagenes/catalogo-web/ o deje «Sin fotografía». "
-    "Se guarda solo la ruta relativa, por ejemplo "
-    "imagenes/catalogo-web/rollopizzacatalogo.jpg."
+    "Puedes subir una imagen desde tu dispositivo (JPG o PNG) o elegir una "
+    "fotografía ya disponible en el catálogo. También puedes dejar «Sin fotografía»."
 )
 
 
@@ -93,6 +100,58 @@ def validar_referencia(valor):
     if ruta_fisica(texto) is None:
         raise ValidationError(MENSAJE_AUSENTE)
     return texto
+
+
+def _carpeta_catalogo_web():
+    bases = list(settings.STATICFILES_DIRS)
+    if not bases:
+        raise ValidationError("No hay carpeta estática configurada para guardar la fotografía.")
+    carpeta = Path(bases[0]) / "imagenes" / "catalogo-web"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    return carpeta.resolve()
+
+
+def guardar_fotografia_subida(archivo):
+    """Guarda una imagen subida como JPEG seguro en static/imagenes/catalogo-web/."""
+    if archivo is None:
+        return ""
+    if getattr(archivo, "size", 0) <= 0:
+        raise ValidationError(MENSAJE_SUBIDA)
+    if archivo.size > TAMANO_MAXIMO_SUBIDA:
+        raise ValidationError("La imagen supera el máximo de 5 MB.")
+    if hasattr(archivo, "seek"):
+        archivo.seek(0)
+    try:
+        imagen = Image.open(archivo)
+        imagen.load()
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise ValidationError(MENSAJE_SUBIDA) from exc
+    if imagen.format not in {"JPEG", "JPG", "PNG", "WEBP"}:
+        raise ValidationError(MENSAJE_SUBIDA)
+    if imagen.mode in ("RGBA", "LA") or (imagen.mode == "P" and "transparency" in imagen.info):
+        rgba = imagen.convert("RGBA")
+        fondo = Image.new("RGB", rgba.size, (255, 255, 255))
+        fondo.paste(rgba, mask=rgba.split()[3])
+        imagen = fondo
+    elif imagen.mode != "RGB":
+        imagen = imagen.convert("RGB")
+    imagen.thumbnail((1600, 1600))
+    carpeta = _carpeta_catalogo_web()
+    for _ in range(8):
+        nombre = f"subida{secrets.token_hex(8)}.jpg"
+        destino = carpeta / nombre
+        if not destino.exists():
+            break
+    else:
+        raise ValidationError("No se pudo generar un nombre único para la fotografía.")
+    buffer = BytesIO()
+    imagen.save(buffer, format="JPEG", quality=85, optimize=True)
+    destino.write_bytes(buffer.getvalue())
+    ruta = f"{PREFIJO}{nombre}"
+    if not referencia_es_segura(ruta) or ruta_fisica(ruta) is None:
+        destino.unlink(missing_ok=True)
+        raise ValidationError("La fotografía subida no quedó disponible en el catálogo.")
+    return ruta
 
 
 def _dimensiones(archivo):

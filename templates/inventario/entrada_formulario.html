@@ -1,0 +1,239 @@
+{% extends "panel/indice.html" %}
+{% load interfaz %}
+
+{% block panel_cuerpo %}
+  <p class="interno__acciones entrada-stock__nav">
+    <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_gestion' %}">Volver al inventario</a>
+    <a class="ui-boton ui-boton--editar" href="{% url 'inventario_movimientos' %}">Ver movimientos</a>
+  </p>
+
+  <form class="entrada-stock" method="post" novalidate data-secciones-manual data-entrada-stock>
+    {% csrf_token %}
+    {{ formulario.clave }}
+
+    {% if formulario.non_field_errors %}
+      <div class="mensaje-error" role="alert">{{ formulario.non_field_errors }}</div>
+    {% endif %}
+
+    <section class="entrada-stock__tarjeta">
+      <header class="entrada-stock__cabecera">
+        <span class="entrada-stock__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+        </span>
+        <div>
+          <h2>Información del ingreso</h2>
+          <p>Selecciona el insumo y la cantidad.</p>
+        </div>
+      </header>
+
+      <div class="entrada-stock__campos">
+        <div class="campo campo--ancho">
+          <label for="{{ formulario.insumo.id_for_label }}">Insumo</label>
+          {{ formulario.insumo|campo_ui }}
+          {% if formulario.insumo.errors %}<ul class="errorlist" role="alert">{% for error in formulario.insumo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="entrada-stock__fila">
+          <div class="campo">
+            <label for="{{ formulario.cantidad.id_for_label }}">Cantidad</label>
+            {{ formulario.cantidad|campo_ui }}
+            {% if formulario.cantidad.help_text %}<p class="ayuda">{{ formulario.cantidad.help_text }}</p>{% endif %}
+            {% if formulario.cantidad.errors %}<ul class="errorlist" role="alert">{% for error in formulario.cantidad.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="unidad-medida-entrada">Unidad de medida</label>
+            <input class="entrada entrada-stock__unidad-campo" id="unidad-medida-entrada" type="text" value="" readonly tabindex="-1" data-unidad-insumo placeholder="Según el insumo">
+          </div>
+        </div>
+
+        <div class="campo campo--ancho">
+          <label for="{{ formulario.motivo.id_for_label }}">Motivo del ingreso</label>
+          {{ formulario.motivo|campo_ui }}
+          {% if formulario.motivo.help_text %}<p class="ayuda">{{ formulario.motivo.help_text }}</p>{% endif %}
+          {% if formulario.motivo.errors %}<ul class="errorlist" role="alert">{% for error in formulario.motivo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="entrada-stock__tarjeta">
+      <header class="entrada-stock__cabecera">
+        <span class="entrada-stock__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        </span>
+        <div>
+          <h2>Información de compra</h2>
+          <p>Registra los datos de adquisición si corresponde.</p>
+        </div>
+      </header>
+
+      <div class="entrada-stock__compra-switch">
+        <div>
+          <p class="entrada-stock__switch-titulo">Esta entrada corresponde a una compra</p>
+          <p class="ayuda">Activa esta opción para registrar la compra.</p>
+          {% if formulario.es_compra.errors %}<ul class="errorlist" role="alert">{% for error in formulario.es_compra.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <label class="entrada-stock__switch">
+          {{ formulario.es_compra }}
+          <span class="entrada-stock__switch-pista" aria-hidden="true"></span>
+          <span class="visually-hidden">{{ formulario.es_compra.label }}</span>
+        </label>
+      </div>
+
+      <div class="entrada-stock__compra" data-bloque-compra hidden>
+        <div class="entrada-stock__campos">
+          <div class="campo">
+            <label for="{{ formulario.fecha_compra.id_for_label }}">{{ formulario.fecha_compra.label }}</label>
+            {{ formulario.fecha_compra|campo_ui }}
+            {% if formulario.fecha_compra.help_text %}<p class="ayuda">{{ formulario.fecha_compra.help_text }}</p>{% endif %}
+            {% if formulario.fecha_compra.errors %}<ul class="errorlist" role="alert">{% for error in formulario.fecha_compra.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ formulario.proveedor.id_for_label }}">{{ formulario.proveedor.label }}</label>
+            {{ formulario.proveedor|campo_ui }}
+            {% if formulario.proveedor.help_text %}<p class="ayuda">{{ formulario.proveedor.help_text }}</p>{% endif %}
+            {% if formulario.proveedor.errors %}<ul class="errorlist" role="alert">{% for error in formulario.proveedor.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ formulario.precio_compra.id_for_label }}">{{ formulario.precio_compra.label }}</label>
+            {{ formulario.precio_compra|campo_ui }}
+            {% if formulario.precio_compra.help_text %}<p class="ayuda">{{ formulario.precio_compra.help_text }}</p>{% endif %}
+            {% if formulario.precio_compra.errors %}<ul class="errorlist" role="alert">{% for error in formulario.precio_compra.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ formulario.tipo_referencia.id_for_label }}">{{ formulario.tipo_referencia.label }}</label>
+            {{ formulario.tipo_referencia|campo_ui }}
+            {% if formulario.tipo_referencia.help_text %}<p class="ayuda">{{ formulario.tipo_referencia.help_text }}</p>{% endif %}
+            {% if formulario.tipo_referencia.errors %}<ul class="errorlist" role="alert">{% for error in formulario.tipo_referencia.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo campo--ancho">
+            <label for="{{ formulario.referencia_compra.id_for_label }}">{{ formulario.referencia_compra.label }}</label>
+            {{ formulario.referencia_compra|campo_ui }}
+            {% if formulario.referencia_compra.help_text %}<p class="ayuda">{{ formulario.referencia_compra.help_text }}</p>{% endif %}
+            {% if formulario.referencia_compra.errors %}<ul class="errorlist" role="alert">{% for error in formulario.referencia_compra.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="entrada-stock__tarjeta entrada-stock__acordeon"{% if formulario.lote.value or formulario.caducidad.value or formulario.lote.errors or formulario.caducidad.errors %} open{% endif %}>
+      <summary class="entrada-stock__cabecera">
+        <span class="entrada-stock__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        </span>
+        <div>
+          <h2>Lote y caducidad</h2>
+          <p>Información opcional de trazabilidad.</p>
+        </div>
+        <span class="entrada-stock__chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="entrada-stock__campos">
+        <div class="campo">
+          <label for="{{ formulario.lote.id_for_label }}">{{ formulario.lote.label }}</label>
+          {{ formulario.lote|campo_ui }}
+          {% if formulario.lote.help_text %}<p class="ayuda">{{ formulario.lote.help_text }}</p>{% endif %}
+          {% if formulario.lote.errors %}<ul class="errorlist" role="alert">{% for error in formulario.lote.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.caducidad.id_for_label }}">{{ formulario.caducidad.label }}</label>
+          {{ formulario.caducidad|campo_ui }}
+          {% if formulario.caducidad.help_text %}<p class="ayuda">{{ formulario.caducidad.help_text }}</p>{% endif %}
+          {% if formulario.caducidad.errors %}<ul class="errorlist" role="alert">{% for error in formulario.caducidad.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+    </details>
+
+    <section class="entrada-stock__tarjeta">
+      <div class="campo campo--ancho">
+        <label for="{{ formulario.observaciones.id_for_label }}">Observaciones (opcional)</label>
+        {{ formulario.observaciones|campo_ui }}
+        {% if formulario.observaciones.errors %}<ul class="errorlist" role="alert">{% for error in formulario.observaciones.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    </section>
+
+    <aside class="entrada-stock__resumen" data-resumen aria-live="polite">
+      <h2>Resumen del movimiento</h2>
+      <div class="entrada-stock__resumen-cuerpo">
+        <div>
+          <p class="entrada-stock__resumen-nombre" data-resumen-nombre>Selecciona un insumo</p>
+          <p class="ayuda">La cantidad se sumará al inventario al confirmar.</p>
+        </div>
+        <p class="entrada-stock__resumen-monto" data-resumen-monto>+0</p>
+      </div>
+    </aside>
+
+    <div class="entrada-stock__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_gestion' %}">Cancelar</a>
+      <button class="ui-boton ui-boton--guardar" type="submit">Registrar entrada</button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script>
+  (function () {
+    var form = document.querySelector("[data-entrada-stock]");
+    if (!form) return;
+    var compra = form.querySelector("[name='es_compra']");
+    var bloque = form.querySelector("[data-bloque-compra]");
+    var insumo = form.querySelector("[name='insumo']");
+    var cantidad = form.querySelector("[name='cantidad']");
+    var unidad = form.querySelector("[data-unidad-insumo]");
+    var resumenNombre = form.querySelector("[data-resumen-nombre]");
+    var resumenMonto = form.querySelector("[data-resumen-monto]");
+
+    function mostrarCompra() {
+      if (!compra || !bloque) return;
+      bloque.hidden = !compra.checked;
+    }
+
+    function datosInsumo() {
+      if (!insumo) return { nombre: "", unidad: "" };
+      var opcion = insumo.options[insumo.selectedIndex];
+      if (!opcion || !opcion.value) return { nombre: "", unidad: "" };
+      var etiqueta = (opcion.textContent || "").trim();
+      var unidadTexto = opcion.getAttribute("data-unidad") || "";
+      var nombre = etiqueta;
+      if (unidadTexto && etiqueta.indexOf(" · ") !== -1) {
+        nombre = etiqueta.split(" · ")[0];
+      }
+      return { nombre: nombre, unidad: unidadTexto };
+    }
+
+    function actualizarUnidad() {
+      var datos = datosInsumo();
+      if (unidad) unidad.value = datos.unidad || "";
+    }
+
+    function actualizarResumen() {
+      var datos = datosInsumo();
+      var valor = ((cantidad && cantidad.value) || "").trim() || "0";
+      if (resumenNombre) resumenNombre.textContent = datos.nombre || "Selecciona un insumo";
+      if (resumenMonto) {
+        resumenMonto.textContent = datos.unidad ? ("+" + valor + " " + abreviatura(datos.unidad)) : ("+" + valor);
+      }
+    }
+
+    function abreviatura(texto) {
+      var mapa = {
+        "Gramos": "g",
+        "Kilogramos": "kg",
+        "Mililitros": "ml",
+        "Litros": "l",
+        "Unidades": "u"
+      };
+      return mapa[texto] || texto;
+    }
+
+    if (compra) compra.addEventListener("change", mostrarCompra);
+    if (insumo) insumo.addEventListener("change", function () { actualizarUnidad(); actualizarResumen(); });
+    if (cantidad) {
+      cantidad.addEventListener("input", actualizarResumen);
+      cantidad.addEventListener("change", actualizarResumen);
+    }
+    mostrarCompra();
+    actualizarUnidad();
+    actualizarResumen();
+  })();
+  </script>
+{% endblock %}

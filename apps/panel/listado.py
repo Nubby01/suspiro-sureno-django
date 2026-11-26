@@ -7,9 +7,15 @@ from apps.catalogo.imagenes import fotografia_publica
 from apps.catalogo.models import Categoria, Producto, VarianteProducto
 
 
-def listado_interno(*, busqueda="", categoria="", request=None):
+def listado_interno(*, busqueda="", categoria="", estado="", vista="", request=None):
     texto = " ".join((busqueda or "").split())[:120]
     slug = (categoria or "").strip()[:80]
+    estado = (estado or "").strip().lower()
+    if estado not in ("activo", "inactivo"):
+        estado = ""
+    vista = (vista or "").strip().lower()
+    if vista not in ("lista", "cuadricula"):
+        vista = "lista"
     consulta = (
         Producto.objects.select_related("categoria")
         .prefetch_related(
@@ -23,18 +29,30 @@ def listado_interno(*, busqueda="", categoria="", request=None):
     if request is not None:
         from .demostracion import filtro_demo
         consulta = filtro_demo(consulta, request)
+    resumen = {
+        "total": consulta.count(),
+        "activos": consulta.filter(activo=True).count(),
+        "inactivos": consulta.filter(activo=False).count(),
+    }
     if texto:
         consulta = consulta.filter(nombre__icontains=texto)
     if slug:
         consulta = consulta.filter(categoria__slug=slug)
+    if estado == "activo":
+        consulta = consulta.filter(activo=True)
+    elif estado == "inactivo":
+        consulta = consulta.filter(activo=False)
     filas = [_fila(producto) for producto in consulta]
     return {
         "filas": filas,
         "total": len(filas),
         "busqueda": texto,
         "categoria_activa": slug,
+        "estado_activo": estado,
+        "vista": vista,
+        "resumen_catalogo": resumen,
         "categorias": list(Categoria.objects.order_by("orden", "nombre", "id")),
-        "hay_filtro": bool(texto or slug),
+        "hay_filtro": bool(texto or slug or estado),
     }
 
 
@@ -56,6 +74,7 @@ def _fila(producto):
     return {
         "id": producto.pk,
         "nombre": producto.nombre,
+        "slug": producto.slug,
         "categoria": producto.categoria.nombre,
         "activo": producto.activo,
         "estado": "Activo" if producto.activo else "Inactivo",

@@ -43,10 +43,15 @@ MENSAJE_CANCELACION = "Indica el motivo de la cancelación."
 TRANSICIONES = {
     Pedido.Estado.RECIBIDO: {Pedido.Estado.EN_PREPARACION, Pedido.Estado.CANCELADO},
     Pedido.Estado.EN_PREPARACION: {Pedido.Estado.LISTO, Pedido.Estado.CANCELADO},
-    Pedido.Estado.LISTO: {Pedido.Estado.ENTREGADO, Pedido.Estado.CANCELADO},
+    # Listo: solo entrega. La venta ya está reconocida; no se cancela.
+    Pedido.Estado.LISTO: {Pedido.Estado.ENTREGADO},
     Pedido.Estado.ENTREGADO: set(),
     Pedido.Estado.CANCELADO: set(),
 }
+MENSAJE_CERRADO_VENTA = (
+    "Este pedido ya no se puede cancelar: la venta quedó reconocida. "
+    "Desde Listo solo puedes marcarlo como Entregado."
+)
 
 
 def convertir(*, cotizacion, usuario):
@@ -114,6 +119,11 @@ def cambiar_estado(*, pedido, estado, usuario, nota=""):
 def _cambiar_estado(*, pedido, estado, usuario, nota):
     pedido = Pedido.objects.select_for_update().get(pk=pedido.pk)
     if estado not in TRANSICIONES.get(pedido.estado, set()):
+        if estado == Pedido.Estado.CANCELADO and pedido.estado in (
+            Pedido.Estado.LISTO,
+            Pedido.Estado.ENTREGADO,
+        ):
+            raise ValidationError(MENSAJE_CERRADO_VENTA)
         raise ValidationError(MENSAJE_TRANSICION)
     nota = (nota or "").strip()
     if estado == Pedido.Estado.CANCELADO and not nota:

@@ -1,50 +1,209 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/pedidos-panel.css' %}?v=lista-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  {% if request.GET.ventas == "1" %}<p class="ayuda">Ventas realizadas{% if request.GET.periodo == "30" %} en los últimos 30 días{% endif %}. Cada pedido se cuenta una sola vez desde Recibido o Entregado. <a href="{% url 'pedidos_gestion' %}">Ver todos los pedidos</a></p>{% endif %}
-  <form class="interno-filtros" method="get">
-    {% if request.GET.ventas == "1" %}<input type="hidden" name="ventas" value="1">{% if request.GET.periodo == "30" %}<input type="hidden" name="periodo" value="30">{% endif %}{% endif %}
-    <div class="interno-filtros__campo">
-      <label for="id_estado">Estado</label>
-      <select id="id_estado" name="estado">
-        <option value="">Todos</option>
-        {% for valor, etiqueta in estados %}
-          <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
-        {% endfor %}
-      </select>
+<div class="ped-panel">
+  <header class="ped-panel__cabecera">
+    <div>
+      <p class="ped-panel__kicker">Gestión comercial</p>
+      <h1>Pedidos</h1>
+      <p class="ped-panel__intro">Seguimiento comercial de pedidos y registro de venta.</p>
     </div>
-    <button class="interno-filtros__buscar ui-boton" type="submit">Filtrar</button>
-  </form>
-  {% if pedidos %}
-    <div class="tabla-marco">
-      <table class="tabla-panel">
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Cliente</th>
-            <th>Fecha</th>
-            <th>Estado</th>
-            <th>Total</th>
-            <th>Venta</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for pedido in pedidos %}
-            <tr>
-              <td data-etiqueta="Código">{{ pedido.codigo }}{% if "DEMO · " in pedido.cotizacion.observaciones %} <span class="estado">Demo</span>{% endif %}</td>
-              <td data-etiqueta="Cliente">{{ pedido.nombre }}</td>
-              <td data-etiqueta="Fecha">{{ pedido.creada|date:"d-m-Y" }}</td>
-              <td data-etiqueta="Estado"><span class="estado estado--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></td>
-              <td data-etiqueta="Total">{{ pedido.total_texto }}</td>
-              <td data-etiqueta="Venta">{% if pedido.venta %}<span class="estado estado--entregado">{% if pedido.es_demostracion %}Venta de demostración{% else %}Venta realizada{% endif %}</span>{% else %}Sin registro{% endif %}</td>
-              <td data-etiqueta="Acción"><a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'pedido_gestion' pedido.codigo %}">Ver detalle</a></td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p>Ningún pedido coincide con el filtro.</p>
+    <span class="ped-panel__icono" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+    </span>
+  </header>
+
+  {% if ventas == "1" %}
+    <p class="ped-panel__aviso">
+      Ventas realizadas{% if periodo == "30" %} en los últimos 30 días{% endif %}.
+      Cada pedido se cuenta una sola vez desde Recibido o Entregado.
+      <a href="{% url 'pedidos_gestion' %}">Ver todos los pedidos</a>
+    </p>
   {% endif %}
+
+  <section class="ped-resumen" aria-label="Resumen por estado">
+    <article class="ped-resumen__tarjeta">
+      <div class="ped-resumen__arriba">
+        <span>Recibidos</span>
+        <span class="ped-resumen__glyph ped-resumen__glyph--recibido" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16v12H4z"/><path d="m4 8 8 5 8-5"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.recibidos }}</strong>
+      <a href="?estado=recibido{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if ventas %}&amp;ventas={{ ventas }}{% endif %}{% if periodo %}&amp;periodo={{ periodo }}{% endif %}">Ver pedidos</a>
+    </article>
+    <article class="ped-resumen__tarjeta">
+      <div class="ped-resumen__arriba">
+        <span>En preparación</span>
+        <span class="ped-resumen__glyph ped-resumen__glyph--prep" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 10c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5"/><path d="M7 10h10v1.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10Z"/><path d="M9 13.5V18h6v-4.5M8 18h8"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.en_preparacion }}</strong>
+      <a href="?estado=en_preparacion{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if ventas %}&amp;ventas={{ ventas }}{% endif %}{% if periodo %}&amp;periodo={{ periodo }}{% endif %}">Ver pedidos</a>
+    </article>
+    <article class="ped-resumen__tarjeta">
+      <div class="ped-resumen__arriba">
+        <span>Listos para entregar</span>
+        <span class="ped-resumen__glyph ped-resumen__glyph--listo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.listos }}</strong>
+      <a href="?estado=listo{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if ventas %}&amp;ventas={{ ventas }}{% endif %}{% if periodo %}&amp;periodo={{ periodo }}{% endif %}">Ver pedidos</a>
+    </article>
+    <article class="ped-resumen__tarjeta">
+      <div class="ped-resumen__arriba">
+        <span>Entregados</span>
+        <span class="ped-resumen__glyph ped-resumen__glyph--entregado" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.entregados }}</strong>
+      <a href="?estado=entregado{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if ventas %}&amp;ventas={{ ventas }}{% endif %}{% if periodo %}&amp;periodo={{ periodo }}{% endif %}">Ver pedidos</a>
+    </article>
+  </section>
+
+  <details class="ped-leyenda">
+    <summary>Leyenda de estados</summary>
+    <ul>
+      <li>
+        {% include "pedidos/_estado_badge.html" with estado="recibido" etiqueta="Recibido" %}
+        <span>Pedido recibido por la pastelería.</span>
+      </li>
+      <li>
+        {% include "pedidos/_estado_badge.html" with estado="en_preparacion" etiqueta="En preparación" %}
+        <span>Pedido actualmente en producción.</span>
+      </li>
+      <li>
+        {% include "pedidos/_estado_badge.html" with estado="listo" etiqueta="Listo" %}
+        <span>Preparación finalizada, pendiente de entrega.</span>
+      </li>
+      <li>
+        {% include "pedidos/_estado_badge.html" with estado="entregado" etiqueta="Entregado" %}
+        <span>Pedido entregado al cliente.</span>
+      </li>
+      <li>
+        {% include "pedidos/_estado_badge.html" with estado="cancelado" etiqueta="Cancelado" %}
+        <span>Pedido cancelado con historial conservado.</span>
+      </li>
+    </ul>
+  </details>
+
+  <section class="ped-lista">
+    <div class="ped-lista__cabecera">
+      <h2>Listado de pedidos</h2>
+      <span>{{ mostrando }} resultado{{ mostrando|pluralize }}</span>
+    </div>
+
+    <form class="ped-filtros-form" method="get">
+      {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+      {% if periodo %}<input type="hidden" name="periodo" value="{{ periodo }}">{% endif %}
+      <label class="visually-hidden" for="id_q_ped">Buscar por cliente o código</label>
+      <div class="ped-filtros-form__buscar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="id_q_ped" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar por cliente o código...">
+      </div>
+      <div class="ped-filtros-form__pie">
+        <label class="visually-hidden" for="id_ventas">Registro de venta</label>
+        <select id="id_ventas" name="ventas" class="ped-filtros-form__select">
+          <option value="" {% if not ventas %}selected{% endif %}>Todas las ventas</option>
+          <option value="1" {% if ventas == "1" %}selected{% endif %}>Con venta registrada</option>
+          <option value="0" {% if ventas == "0" %}selected{% endif %}>Sin registro de venta</option>
+        </select>
+        <div class="ped-filtros-form__acciones">
+          {% if hay_filtros %}
+            <a class="ped-filtros-form__limpiar" href="{% url 'pedidos_gestion' %}">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-7 0 1 12h6l1-12"/></svg>
+              Limpiar
+            </a>
+          {% endif %}
+          <button class="ped-filtros-form__aplicar" type="submit">Aplicar</button>
+        </div>
+      </div>
+    </form>
+
+    <nav class="ped-filtros" aria-label="Filtrar por estado">
+      {% for valor, etiqueta in filtros_estado %}
+        <a
+          class="ped-filtros__opcion{% if estado == valor %} is-activa{% endif %}"
+          href="?{% if valor %}estado={{ valor }}&amp;{% endif %}{% if busqueda %}q={{ busqueda|urlencode }}&amp;{% endif %}{% if ventas %}ventas={{ ventas }}&amp;{% endif %}{% if periodo %}periodo={{ periodo }}{% endif %}"
+          {% if estado == valor %}aria-current="page"{% endif %}
+        >{{ etiqueta }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if pedidos %}
+      <div class="ped-tabla" aria-label="Listado de pedidos">
+        <div class="ped-tabla__cabeza" aria-hidden="true">
+          <span>Pedido / Cliente</span>
+          <span>Estado</span>
+          <span>Total</span>
+          <span>Venta</span>
+          <span></span>
+        </div>
+        {% for pedido in pedidos %}
+          <a class="ped-tabla__fila" href="{% url 'pedido_gestion' pedido.codigo %}">
+            <span class="ped-tabla__cliente">
+              <strong>{{ pedido.nombre }}</strong>
+              <span class="ped-tabla__meta">
+                <span class="ped-tabla__codigo">{{ pedido.codigo }}</span>
+                <span>{{ pedido.creada|date:"j M Y"|lower }}</span>
+              </span>
+            </span>
+            <span class="ped-tabla__estado">
+              {% include "pedidos/_estado_badge.html" with estado=pedido.estado etiqueta=pedido.get_estado_display %}
+            </span>
+            <span class="ped-tabla__total">{{ pedido.total_texto }}</span>
+            <span class="ped-tabla__venta">
+              {% include "pedidos/_venta_badge.html" with registrada=pedido.venta compacto=1 %}
+            </span>
+            <span class="ped-tabla__accion" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+            <span class="visually-hidden">Ver detalle de {{ pedido.codigo }}</span>
+          </a>
+        {% endfor %}
+      </div>
+
+      <div class="ped-tarjetas">
+        {% for pedido in pedidos %}
+          <article class="ped-tarjeta">
+            <div class="ped-tarjeta__arriba">
+              <span class="ped-tabla__codigo">{{ pedido.codigo }}</span>
+              {% include "pedidos/_estado_badge.html" with estado=pedido.estado etiqueta=pedido.get_estado_display %}
+            </div>
+            <strong>{{ pedido.nombre }}</strong>
+            <p class="ped-tarjeta__fecha">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+              {{ pedido.creada|date:"j M Y"|lower }}
+            </p>
+            <div class="ped-tarjeta__venta">
+              {% include "pedidos/_venta_badge.html" with registrada=pedido.venta %}
+            </div>
+            <div class="ped-tarjeta__pie">
+              <div>
+                <span>Total del pedido</span>
+                <strong>{{ pedido.total_texto }}</strong>
+              </div>
+              <a class="ped-tarjeta__detalle" href="{% url 'pedido_gestion' pedido.codigo %}">Ver detalle ›</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <p class="ped-lista__pie">Mostrando {{ mostrando }} de {{ total_registros }} pedido{{ total_registros|pluralize }}.</p>
+    {% else %}
+      <p class="ped-lista__vacio">Ningún pedido coincide con la búsqueda.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

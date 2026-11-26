@@ -1,8 +1,14 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1">
+{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_gestion' %}">Volver al inventario</a>
+  {% include "inventario/_pestanas.html" %}
+  <p class="interno__acciones" style="margin-top:1rem">
     <a class="ui-boton ui-boton--guardar" href="{% url 'inventario_receta_nueva' %}">Agregar ingrediente</a>
   </p>
   <ul class="cuenta-lista">
@@ -18,7 +24,6 @@
             <span>
               {% if receta.variante %}Variante {{ receta.variante.nombre|default:"inicial" }}{% else %}Producto{% endif %}.
               Rinde {{ receta.rendimiento }}.
-              {% if "ejemplo:" in receta.alcance %}Ejemplo de prueba. No es la receta del taller y no se usa en pedidos reales.{% endif %}
             </span>
             {% for ingrediente in receta.ingredientes.all %}
               <span>{{ ingrediente.insumo.nombre }}: {{ ingrediente.cantidad }} {{ ingrediente.insumo.get_unidad_display }}</span>
@@ -26,7 +31,17 @@
                 {% csrf_token %}
                 <input type="hidden" name="accion" value="quitar">
                 <input type="hidden" name="ingrediente" value="{{ ingrediente.pk }}">
-                <button class="panel-enviar ui-boton" type="submit">Quitar {{ ingrediente.insumo.nombre }}</button>
+                <button
+                  class="panel-enviar ui-boton ui-boton--aviso"
+                  type="submit"
+                  data-confirm="1"
+                  data-confirm-accion="quitar"
+                  data-confirm-titulo="¿Quitar ingrediente?"
+                  data-confirm-nombre="{{ ingrediente.insumo.nombre }}"
+                  data-confirm-detalle="Estás a punto de quitar {{ ingrediente.insumo.nombre }} de la receta."
+                  data-confirm-aviso="Esta acción no se puede deshacer."
+                  data-confirm-etiqueta="Quitar ingrediente"
+                >Quitar {{ ingrediente.insumo.nombre }}</button>
               </form>
             {% empty %}
               <span>Pendiente de configuración.</span>

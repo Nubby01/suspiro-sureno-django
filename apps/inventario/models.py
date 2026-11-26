@@ -94,6 +94,44 @@ class Insumo(models.Model):
     def etiqueta_stock(self):
         return {"inactivo": "Inactivo", "agotado": "Agotado", "critico": "Stock crítico", "bajo": "Stock bajo", "normal": "Stock normal"}[self.nivel_stock]
 
+    @property
+    def etiqueta_stock_corta(self):
+        return {
+            "inactivo": "Inactivo",
+            "agotado": "Agotado",
+            "critico": "Crítico",
+            "bajo": "Bajo",
+            "normal": "Normal",
+        }[self.nivel_stock]
+
+    @property
+    def unidad_corta(self):
+        return {
+            self.Unidad.GRAMO: "g",
+            self.Unidad.KILOGRAMO: "kg",
+            self.Unidad.MILILITRO: "ml",
+            self.Unidad.LITRO: "l",
+            self.Unidad.UNIDAD: "un.",
+        }.get(self.unidad, self.unidad)
+
+    def _cantidad_texto(self, valor):
+        entero = int(valor)
+        fraccion = valor - entero
+        cuerpo = f"{entero:,}".replace(",", ".")
+        if fraccion:
+            decimales = f"{fraccion:.3f}"[1:].rstrip("0").rstrip(".")
+            if decimales and decimales != ".":
+                cuerpo = f"{cuerpo}{decimales}"
+        return f"{cuerpo} {self.unidad_corta}"
+
+    @property
+    def existencia_texto(self):
+        return self._cantidad_texto(self.existencia)
+
+    @property
+    def minimo_texto(self):
+        return self._cantidad_texto(self.stock_minimo)
+
     def clean(self):
         super().clean()
         if self.stock_critico is not None and self.stock_minimo is not None and not 0 <= self.stock_critico <= self.stock_minimo:

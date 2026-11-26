@@ -1,34 +1,314 @@
 {% extends "panel/indice.html" %}
+{% load static %}
 {% load interfaz %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-5">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=ficha-6">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-<nav class="interno__acciones" aria-label="Navegación del insumo">
-  <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_gestion' %}">Volver al inventario</a>
-  <a class="ui-boton ui-boton--editar ui-boton--editar" href="{% url 'inventario_editar' insumo.pk %}">Editar insumo</a>
-  <a class="ui-boton ui-boton--guardar ui-boton--guardar" href="{% url 'inventario_entrada' %}">Registrar abastecimiento</a>
-</nav>
-<dl class="ficha">
- <div><dt>Existencia</dt><dd>{{ insumo.existencia }} {{ insumo.get_unidad_display }} · <span class="estado stock--{{ insumo.nivel_stock }}">{{ insumo.etiqueta_stock }}</span></dd></div>
- <div><dt>Umbrales</dt><dd>Mínimo: {{ insumo.stock_minimo }}. Crítico: {{ insumo.stock_critico|default_if_none:"Sin configurar" }}.</dd></div>
- <div><dt>Última compra registrada</dt><dd>{% if ultima_compra %}{{ ultima_compra.cantidad_inicial }} {{ ultima_compra.get_unidad_display }} · Compra: {{ ultima_compra.fecha_compra|date:"d-m-Y"|default:"Fecha no registrada" }} · Ingreso: {{ ultima_compra.movimiento.creada|date:"d-m-Y H:i" }}{% else %}No hay compras identificadas. Las entradas antiguas conservan su trazabilidad.{% endif %}</dd></div>
- <div><dt>Caducidad más próxima con saldo</dt><dd>{% if proximo %}{{ proximo.caducidad|date:"d-m-Y" }} · {{ proximo.saldo }} {{ proximo.get_unidad_display }}{% if proximo.caducidad < hoy %} <span class="estado stock--critico">Vencido</span>{% endif %}{% else %}Sin caducidades conocidas en lotes con saldo.{% endif %}</dd></div>
- <div><dt>Existencia sin lote registrado</dt><dd>{{ sin_lote }} {{ insumo.get_unidad_display }}</dd></div>
-</dl>
-<details class="panel-ayuda"><summary>Cómo se mantiene la trazabilidad</summary><p>Solo las entradas nuevas generan lotes. Se descuenta primero el lote con caducidad más próxima (FEFO), después los lotes sin fecha, y finalmente la existencia sin lote. Un ajuste negativo también registra sus salidas. Un ajuste positivo aumenta la existencia sin lote. La caducidad es informativa: no cambia las reglas de preparación.</p></details>
-<h2>Historial de abastecimientos</h2>
-<div class="tabla-marco"><table class="tabla-panel"><thead><tr><th>Ingreso</th><th>Tipo / compra</th><th>Cantidad</th><th>Lote / saldo</th><th>Datos disponibles</th><th>Responsable</th></tr></thead><tbody>
-{% for entrada in entradas %}<tr>
-<td data-etiqueta="Ingreso">{{ entrada.creada|date:"d-m-Y H:i" }}</td>
-<td data-etiqueta="Tipo / compra">{% if entrada.abastecimiento.es_compra %}Compra · {{ entrada.abastecimiento.fecha_compra|date:"d-m-Y"|default:"Fecha no registrada" }}{% else %}Entrada · compra no identificada{% endif %}</td>
-<td data-etiqueta="Cantidad">{{ entrada.cantidad }} {{ insumo.get_unidad_display }}</td>
-<td data-etiqueta="Lote / saldo">{% if entrada.abastecimiento %}{{ entrada.abastecimiento.lote|default:"Sin referencia" }} · Saldo: {{ entrada.abastecimiento.saldo }}{% else %}Entrada anterior sin seguimiento de lote{% endif %}</td>
-<td data-etiqueta="Datos disponibles">{% if entrada.abastecimiento %}
-  Proveedor/origen: {{ entrada.abastecimiento.proveedor|default:"No registrado" }}<br>
-  Referencia: {% if entrada.abastecimiento.referencia_compra %}{{ entrada.abastecimiento.get_tipo_referencia_display }} · {{ entrada.abastecimiento.referencia_compra }}{% else %}No registrada (histórico){% endif %}<br>
-  Importe de compra: {% if entrada.abastecimiento.precio_compra != None %}{{ entrada.abastecimiento.precio_compra|monto_compra }}{% else %}No registrado{% endif %}<br>
-  Caducidad: {{ entrada.abastecimiento.caducidad|date:"d-m-Y"|default:"No registrada" }}<br>
-  {{ entrada.abastecimiento.observaciones }}
-{% endif %}<p>{{ entrada.motivo }}</p></td>
-<td data-etiqueta="Responsable">{% if entrada.usuario %}{{ entrada.usuario.get_full_name|default:entrada.usuario.username }}{% else %}No registrado{% endif %}</td>
-</tr>{% empty %}<tr><td data-etiqueta="Historial" colspan="6">Todavía no hay entradas.</td></tr>{% endfor %}
-</tbody></table></div>
+<div class="ficha-detalle inv-ficha">
+  <header class="ficha-detalle__cabecera inv-ficha__cabecera-desktop">
+    <div>
+      <p class="ficha-detalle__migas">
+        <a href="{% url 'inventario_gestion' %}">Inventario</a>
+        <span aria-hidden="true">›</span>
+        <span>{{ insumo.nombre }}</span>
+        <span aria-hidden="true">›</span>
+        <span>Abastecimientos</span>
+      </p>
+      <p class="ficha-detalle__kicker">Trazabilidad de insumos</p>
+      <h1>{{ insumo.nombre }}</h1>
+      <p class="ficha-detalle__fecha">Consulta las existencias y el origen de los abastecimientos.</p>
+    </div>
+    <div class="ficha-detalle__acciones">
+      <a class="ficha-detalle__accion ficha-detalle__accion--principal" href="{% url 'inventario_entrada' %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Registrar abastecimiento
+      </a>
+      <a class="ficha-detalle__accion" href="{% url 'inventario_editar' insumo.pk %}">Editar insumo</a>
+    </div>
+  </header>
+
+  <header class="inv-ficha__cabecera-movil">
+    <a class="inv-ficha__volver-movil" href="{% url 'inventario_gestion' %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      Inventario
+    </a>
+    <h1>{{ insumo.nombre }}</h1>
+    <p>Existencias y abastecimientos</p>
+  </header>
+
+  <section class="ficha-card inv-ficha__hero">
+    <span class="ficha-card__etiqueta">Existencia actual</span>
+    <strong class="inv-ficha__hero-valor">
+      <span>{{ existencia_cifra }}</span><small>{{ insumo.unidad_corta }}</small>
+    </strong>
+    <div class="inv-ficha__metrica-estado">
+      {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock %}
+    </div>
+    <div class="inv-ficha__hero-umbrales">
+      <div>
+        <span>Stock mínimo</span>
+        <strong class="inv-ficha__hero-min">{{ insumo.minimo_texto }}</strong>
+      </div>
+      <div>
+        <span>Stock crítico</span>
+        <strong class="inv-ficha__hero-crit">{{ critico_texto }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <a class="inv-ficha__cta-movil" href="{% url 'inventario_entrada' %}">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Registrar abastecimiento
+  </a>
+
+  <section class="inv-ficha__metricas" aria-label="Resumen de existencias">
+    <article class="ficha-card inv-ficha__metrica inv-ficha__metrica--desktop">
+      <span class="ficha-card__etiqueta">Existencia actual</span>
+      <strong class="ficha-card__monto">{{ insumo.existencia_texto }}</strong>
+      <div class="inv-ficha__metrica-estado">
+        {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock %}
+      </div>
+    </article>
+
+    <article class="ficha-card inv-ficha__metrica">
+      <span class="ficha-card__etiqueta">Última compra</span>
+      {% if ultima_compra %}
+        <strong class="ficha-card__monto ficha-card__monto--compacto">{{ ultima_compra_texto }}</strong>
+        <span class="ficha-card__nota">
+          {% if ultima_compra.fecha_compra %}{{ ultima_compra.fecha_compra|date:"j M Y" }}{% else %}{{ ultima_compra.movimiento.creada|date:"j M Y" }}{% endif %}{% if ultima_compra.precio_compra != None %} · {{ ultima_compra.precio_compra|monto_compra }}{% endif %}
+        </span>
+      {% else %}
+        <strong class="ficha-card__monto ficha-card__monto--compacto">—</strong>
+        <span class="ficha-card__nota">Sin compras identificadas</span>
+      {% endif %}
+    </article>
+
+    <article class="ficha-card inv-ficha__metrica">
+      <span class="ficha-card__etiqueta">Próxima caducidad</span>
+      {% if proximo %}
+        <strong class="ficha-card__monto ficha-card__monto--compacto">{{ proximo.caducidad|date:"j M Y" }}</strong>
+        <span class="ficha-card__nota">
+          {{ proximo_saldo_texto }} asociados al lote{% if proximo.caducidad < hoy %} · Vencido{% endif %}
+        </span>
+      {% else %}
+        <strong class="ficha-card__monto ficha-card__monto--compacto">—</strong>
+        <span class="ficha-card__nota">Sin caducidades con saldo</span>
+      {% endif %}
+    </article>
+
+    <article class="ficha-card inv-ficha__metrica inv-ficha__metrica--desktop">
+      <span class="ficha-card__etiqueta">Existencia sin lote</span>
+      <strong class="ficha-card__monto ficha-card__monto--compacto">{{ sin_lote_texto }}</strong>
+      <span class="ficha-card__nota">
+        {% if sin_lote %}Sin identificación de lote{% else %}Toda la existencia tiene lote{% endif %}
+      </span>
+    </article>
+  </section>
+
+  <div class="inv-ficha__sin-lote-movil">
+    <span>Existencias sin lote</span>
+    <strong>{{ sin_lote_texto }}</strong>
+  </div>
+
+  <div class="inv-ficha__cuerpo">
+  <aside class="inv-ficha__col-izq">
+  <section class="ficha-card inv-ficha__niveles-bloque">
+    {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Niveles de existencias" %}
+    <div class="inv-ficha__niveles">
+      <div class="inv-ficha__nivel inv-ficha__nivel--actual">
+        <span>Actual</span>
+        <strong>{{ insumo.existencia_texto }}</strong>
+      </div>
+      <div class="inv-ficha__nivel inv-ficha__nivel--minimo">
+        <span>Mínimo</span>
+        <strong>{{ insumo.minimo_texto }}</strong>
+      </div>
+      <div class="inv-ficha__nivel inv-ficha__nivel--critico">
+        <span>Crítico</span>
+        <strong>{{ critico_texto }}</strong>
+      </div>
+    </div>
+
+    <div class="inv-ficha__distribucion">
+      <span class="ficha-card__etiqueta">Distribución de existencias</span>
+      <div class="inv-ficha__barra" aria-hidden="true">
+        {% if pct_con_lote %}<span class="inv-ficha__barra-lote" style="width:{{ pct_con_lote }}%"></span>{% endif %}
+        {% if pct_sin_lote %}<span class="inv-ficha__barra-sin" style="width:{{ pct_sin_lote }}%"></span>{% endif %}
+        {% if not pct_con_lote and not pct_sin_lote %}<span class="inv-ficha__barra-vacia"></span>{% endif %}
+      </div>
+      <ul class="inv-ficha__leyenda">
+        <li class="inv-ficha__leyenda-lote"><span></span>Con lote: {{ con_lote_texto }}</li>
+        <li class="inv-ficha__leyenda-sin"><span></span>Sin lote: {{ sin_lote_texto }}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ficha-card inv-lote-leyenda">
+    <h2>Estados de lote</h2>
+    <ul>
+      <li class="inv-lote-leyenda__item inv-lote-leyenda__item--vigente">
+        <span class="inv-lote-leyenda__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/><path d="m8.5 15.5 2.2 2.2 4.3-4.4"/></svg>
+        </span>
+        <div>
+          <strong>Vigente</strong>
+          <span>Lote dentro de su periodo de vigencia.</span>
+        </div>
+      </li>
+      <li class="inv-lote-leyenda__item inv-lote-leyenda__item--proximo">
+        <span class="inv-lote-leyenda__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/><circle cx="12" cy="15.5" r="3"/><path d="M12 14v1.5l1 1"/></svg>
+        </span>
+        <div>
+          <strong>Próximo a vencer</strong>
+          <span>Requiere atención antes de su caducidad.</span>
+        </div>
+      </li>
+      <li class="inv-lote-leyenda__item inv-lote-leyenda__item--vencido">
+        <span class="inv-lote-leyenda__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/><path d="m10 13.5 4 4m0-4-4 4"/></svg>
+        </span>
+        <div>
+          <strong>Vencido</strong>
+          <span>La fecha de caducidad ya pasó.</span>
+        </div>
+      </li>
+      <li class="inv-lote-leyenda__item inv-lote-leyenda__item--sin_fecha">
+        <span class="inv-lote-leyenda__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/><path d="m8 14 8 4M16 14l-8 4"/></svg>
+        </span>
+        <div>
+          <strong>Sin fecha registrada</strong>
+          <span>No se dispone de información de caducidad.</span>
+        </div>
+      </li>
+      <li class="inv-lote-leyenda__item inv-lote-leyenda__item--sin_saldo">
+        <span class="inv-lote-leyenda__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+        </span>
+        <div>
+          <strong>Sin saldo</strong>
+          <span>El lote no tiene existencias restantes.</span>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <details class="inv-ficha__ayuda">
+    <summary>¿Cómo se mantiene la trazabilidad?</summary>
+    <p>Solo las entradas nuevas generan lotes. Se descuenta primero el lote con caducidad más próxima (FEFO), después los lotes sin fecha, y finalmente la existencia sin lote. Un ajuste negativo también registra sus salidas. Un ajuste positivo aumenta la existencia sin lote. La caducidad es informativa: no cambia las reglas de preparación.</p>
+  </details>
+  </aside>
+
+  <section class="inv-ficha__lotes">
+    <header class="inv-ficha__lotes-cabecera">
+      <h2>Abastecimientos</h2>
+      <span>{{ lotes_count }} lote{{ lotes_count|pluralize }}</span>
+    </header>
+
+    {% for item in lotes_info %}
+      <article class="ficha-card inv-lote">
+        <header class="inv-lote__cabecera">
+          <div class="inv-lote__titulo">
+            <span class="inv-lote__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+            </span>
+            <div>
+              <strong>Lote {{ item.codigo }}</strong>
+              <span>{{ item.proveedor }}</span>
+            </div>
+          </div>
+          <span class="inv-lote__estado inv-lote__estado--{{ item.estado }}">{{ item.etiqueta }}</span>
+        </header>
+
+        <div class="inv-lote__metricas">
+          <div>
+            <span>Cantidad inicial</span>
+            <strong>{{ item.inicial_texto }}</strong>
+          </div>
+          <div>
+            <span>Saldo actual</span>
+            <strong class="inv-lote__saldo">{{ item.saldo_texto }}</strong>
+          </div>
+          <div>
+            <span>Diferencia</span>
+            <strong>{{ item.diferencia_texto }}</strong>
+          </div>
+        </div>
+
+        <div class="inv-lote__progreso">
+          <div class="inv-lote__progreso-meta">
+            <span>Saldo respecto al ingreso original</span>
+            <strong>{{ item.pct_saldo }}%</strong>
+          </div>
+          <div class="inv-lote__barra" aria-hidden="true">
+            <span style="width:{{ item.pct_saldo }}%"></span>
+          </div>
+        </div>
+
+        <div class="inv-lote__fechas">
+          <div>
+            <span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+              Fecha de caducidad
+            </span>
+            <strong>{% if item.lote.caducidad %}{{ item.lote.caducidad|date:"j M Y" }}{% else %}Sin fecha{% endif %}</strong>
+          </div>
+          <div>
+            <span>Fecha de ingreso</span>
+            <strong>{{ item.ingreso|date:"j M Y" }}</strong>
+          </div>
+        </div>
+
+        <details class="inv-lote__detalle">
+          <summary>Ver información completa</summary>
+          <div class="inv-lote__detalle-cuerpo">
+            <p><span>Tipo</span><strong>{% if item.es_compra %}Compra{% else %}Entrada{% endif %}</strong></p>
+            <p><span>Ingreso</span><strong>{{ item.ingreso|date:"j M Y · H:i" }}</strong></p>
+            {% if item.precio != None %}
+              <p><span>Importe</span><strong>{{ item.precio|monto_compra }}</strong></p>
+            {% endif %}
+            {% if item.referencia %}
+              <p><span>Referencia</span><strong>{{ item.referencia }}</strong></p>
+            {% endif %}
+            {% if item.observaciones %}
+              <p><span>Observaciones</span><strong>{{ item.observaciones }}</strong></p>
+            {% endif %}
+            {% if item.motivo %}
+              <p><span>Motivo</span><strong>{{ item.motivo }}</strong></p>
+            {% endif %}
+            <p><span>Responsable</span><strong>{{ item.responsable }}</strong></p>
+          </div>
+        </details>
+      </article>
+    {% empty %}
+      <p class="ficha-card__vacio">Todavía no hay lotes registrados.</p>
+    {% endfor %}
+
+    <article class="ficha-card inv-lote-sin">
+      <div class="inv-lote-sin__texto">
+        <span class="inv-lote-sin__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><circle cx="12" cy="12" r="3.2"/><path d="m14.2 14.2 2.3 2.3"/></svg>
+        </span>
+        <div>
+          <strong>Existencias sin lote registrado</strong>
+          <span>Stock sin identificación de lote.</span>
+        </div>
+      </div>
+      <strong class="inv-lote-sin__valor">{{ sin_lote_texto }}</strong>
+    </article>
+  </section>
+  </div>
+
+  <p class="ficha-detalle__volver inv-ficha__volver-desktop">
+    <a href="{% url 'inventario_gestion' %}">← Volver al inventario</a>
+  </p>
+</div>
 {% endblock %}

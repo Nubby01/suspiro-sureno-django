@@ -1,28 +1,297 @@
 {% extends "panel/indice.html" %}
+{% load static %}
 {% load interfaz %}
 
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1">
+  <link rel="stylesheet" href="{% static 'css/inventario-form.css' %}?v=insumo-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-  <p class="interno__acciones"><a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_gestion' %}">Volver al inventario</a></p>
-  {% if insumo %}<p><a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_ficha' insumo.pk %}">Ver historial de abastecimientos</a></p>{% endif %}
-  <form class="panel-form formulario-amplio" method="post" novalidate>
+<div class="inv-form">
+  <header class="inv-form__cabecera">
+    <div>
+      <p class="inv-form__migas">
+        <a href="{% url 'inventario_gestion' %}">Inventario</a>
+        <span aria-hidden="true">›</span>
+        <span>{% if modo_edicion %}Editar insumo{% else %}Nuevo insumo{% endif %}</span>
+      </p>
+      <div class="inv-form__titulo-fila">
+        <h1>{% if modo_edicion %}{{ insumo.nombre }}{% else %}Nuevo insumo{% endif %}</h1>
+        {% if modo_edicion %}
+          {% if insumo.activo %}
+            <span class="inv-form__badge inv-form__badge--activo">Activo</span>
+          {% else %}
+            <span class="inv-form__badge">Inactivo</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      <p class="inv-form__intro">
+        {% if modo_edicion %}
+          Administra la información y los niveles de stock.
+        {% else %}
+          La existencia inicial es cero. El stock entra por un movimiento.
+        {% endif %}
+      </p>
+    </div>
+  </header>
+
+  <div class="inv-form__cuerpo">
+  {% if modo_edicion and disponibilidad %}
+    <section class="inv-form__tarjeta inv-disp">
+      <header class="inv-disp__cabecera inv-disp__cabecera--desktop">
+        <h2>Disponibilidad actual</h2>
+        {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock %}
+      </header>
+
+      <div class="inv-disp__hero">
+        <span>Existencia actual</span>
+        <strong>{{ insumo.existencia_texto }}</strong>
+        <p class="inv-disp__estado inv-disp__estado--{{ insumo.nivel_stock }}">
+          {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock %}
+          <span>{{ disponibilidad.mensaje }}</span>
+        </p>
+      </div>
+
+      <div class="inv-disp__metricas">
+        <div class="inv-disp__metrica">
+          <span>Existencia actual</span>
+          <strong>{{ insumo.existencia_texto }}</strong>
+        </div>
+        <div class="inv-disp__metrica inv-disp__metrica--minimo">
+          <span>Stock mínimo</span>
+          <strong>{{ insumo.minimo_texto }}</strong>
+        </div>
+        <div class="inv-disp__metrica inv-disp__metrica--critico">
+          <span>Stock crítico</span>
+          <strong>{{ disponibilidad.critico_texto }}</strong>
+        </div>
+      </div>
+
+      <div class="inv-disp__umbrales">
+        <div>
+          <span>Stock mínimo</span>
+          <strong class="inv-disp__umbrales-min">{{ insumo.minimo_texto }}</strong>
+        </div>
+        <div>
+          <span>Stock crítico</span>
+          <strong class="inv-disp__umbrales-crit">{{ disponibilidad.critico_texto }}</strong>
+        </div>
+      </div>
+
+      <div class="inv-barra" aria-hidden="true">
+        <div class="inv-barra__pista" style="background:{{ disponibilidad.degradado }}">
+          <span class="inv-barra__marcador" style="left:{{ disponibilidad.pct_existencia }}%"></span>
+        </div>
+        <ul class="inv-barra__leyenda">
+          {% if disponibilidad.tiene_critico %}
+            <li class="inv-barra__leyenda-crit"><span></span>Crítico {{ disponibilidad.critico_texto }}</li>
+          {% endif %}
+          <li class="inv-barra__leyenda-min"><span></span>Mínimo {{ insumo.minimo_texto }}</li>
+          <li class="inv-barra__leyenda-act"><span></span>Actual {{ insumo.existencia_texto }}</li>
+        </ul>
+      </div>
+
+      <p class="inv-disp__mensaje inv-disp__mensaje--desktop">{{ disponibilidad.mensaje }}</p>
+
+      <a class="inv-disp__historial" href="{% url 'inventario_ficha' insumo.pk %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="inv-disp__historial-largo">Historial de abastecimientos</span>
+        <span class="inv-disp__historial-corto">Ver historial</span>
+        <span aria-hidden="true">›</span>
+      </a>
+    </section>
+  {% endif %}
+
+  <form
+    class="inv-form__formulario"
+    method="post"
+    novalidate
+    data-inv-form
+    {% if modo_edicion %}data-activo-inicial="{% if insumo.activo %}1{% else %}0{% endif %}"{% endif %}
+  >
     {% csrf_token %}
     {% if formulario.non_field_errors %}
       <div class="mensaje-error" role="alert">{{ formulario.non_field_errors }}</div>
     {% endif %}
-    {% for campo in formulario %}
-      {% if campo.is_hidden %}
-        {{ campo|campo_ui }}
-      {% else %}
-        <div class="campo{% if campo.field.widget.input_type == 'checkbox' %} campo--casilla{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo|campo_ui }}
-          {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-          {% if campo.errors %}
-            <ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>
-          {% endif %}
+
+    <section class="inv-form__tarjeta">
+      <header class="inv-form__seccion">
+        <span class="inv-form__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+        </span>
+        <div>
+          <h2>Información del insumo</h2>
+          <p>Datos básicos para identificar el ingrediente.</p>
         </div>
-      {% endif %}
-    {% endfor %}
-    <button class="panel-enviar ui-boton" type="submit">{{ envio|default:"Guardar" }}</button>
+      </header>
+
+      <div class="inv-form__grid">
+        <div class="campo">
+          <label for="{{ formulario.nombre.id_for_label }}">{{ formulario.nombre.label }}{% if formulario.nombre.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+          {{ formulario.nombre }}
+          {% if formulario.nombre.errors %}<ul class="errorlist" role="alert">{% for error in formulario.nombre.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="campo">
+          <label for="unidad-medida-visible">
+            {{ formulario.unidad.label }}
+            {% if modo_edicion %}
+              <svg class="inv-form__candado" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            {% endif %}
+          </label>
+          {% if modo_edicion %}
+            <div class="inv-form__unidad-fija">
+              <input class="entrada" id="unidad-medida-visible" type="text" value="{{ insumo.get_unidad_display }} ({{ insumo.unidad_corta }})" readonly tabindex="-1">
+              <span class="inv-form__unidad-candado" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              {{ formulario.unidad }}
+            </div>
+            <p class="inv-form__nota">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+              Si este insumo tiene movimientos o recetas asociados, el cambio de unidad debe estar protegido para evitar inconsistencias.
+            </p>
+          {% else %}
+            {{ formulario.unidad|campo_ui }}
+          {% endif %}
+          {% if formulario.unidad.errors %}<ul class="errorlist" role="alert">{% for error in formulario.unidad.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="inv-form__tarjeta">
+      <header class="inv-form__seccion">
+        <span class="inv-form__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 20a3 3 0 0 0 6 0"/></svg>
+        </span>
+        <div>
+          <h2>Niveles de stock y alertas</h2>
+          <p>Configura cuándo es necesario reponer este insumo.</p>
+        </div>
+      </header>
+
+      <div class="inv-form__grid">
+        <div class="campo">
+          <label for="{{ formulario.stock_minimo.id_for_label }}">{{ formulario.stock_minimo.label }}{% if formulario.stock_minimo.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+          {{ formulario.stock_minimo }}
+          {% if formulario.stock_minimo.help_text %}<p class="ayuda">{{ formulario.stock_minimo.help_text }}</p>{% endif %}
+          {% if formulario.stock_minimo.errors %}<ul class="errorlist" role="alert">{% for error in formulario.stock_minimo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.stock_critico.id_for_label }}">{{ formulario.stock_critico.label }}</label>
+          {{ formulario.stock_critico }}
+          {% if formulario.stock_critico.help_text %}<p class="ayuda">{{ formulario.stock_critico.help_text }}</p>{% endif %}
+          {% if formulario.stock_critico.errors %}<ul class="errorlist" role="alert">{% for error in formulario.stock_critico.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+
+      <aside class="inv-ref" aria-label="Referencia de alertas">
+        <h3>Referencia de alertas</h3>
+        <ul class="inv-ref__lista">
+          <li class="inv-ref__item inv-ref__item--normal">
+            <span class="inv-ref__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            </span>
+            <div>
+              <strong>Stock normal</strong>
+              <span>Existencias suficientes</span>
+            </div>
+            <em data-ref-normal>{% if modo_edicion %}Sobre {{ insumo.minimo_texto }}{% else %}Sobre el mínimo{% endif %}</em>
+          </li>
+          <li class="inv-ref__item inv-ref__item--bajo">
+            <span class="inv-ref__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
+            </span>
+            <div>
+              <strong>Stock bajo</strong>
+              <span>Se recomienda abastecer</span>
+            </div>
+            <em data-ref-bajo>{% if modo_edicion and disponibilidad.tiene_critico %}Hasta {{ insumo.minimo_texto }}{% elif modo_edicion %}{{ insumo.minimo_texto }}{% else %}Hasta el mínimo{% endif %}</em>
+          </li>
+          <li class="inv-ref__item inv-ref__item--critico">
+            <span class="inv-ref__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 20a3 3 0 0 0 6 0"/></svg>
+            </span>
+            <div>
+              <strong>Stock crítico</strong>
+              <span>Requiere atención prioritaria</span>
+            </div>
+            <em data-ref-critico>{% if modo_edicion %}{{ disponibilidad.critico_texto }}{% else %}Nivel crítico{% endif %}</em>
+          </li>
+          <li class="inv-ref__item inv-ref__item--agotado">
+            <span class="inv-ref__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m9 10 6 6M15 10l-6 6"/></svg>
+            </span>
+            <div>
+              <strong>Agotado</strong>
+              <span>Sin existencias disponibles</span>
+            </div>
+            <em>0 {% if modo_edicion %}{{ insumo.unidad_corta }}{% else %}u{% endif %}</em>
+          </li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="inv-form__tarjeta inv-form__activo">
+      <div>
+        <strong>{{ formulario.activo.label }}</strong>
+        <p>Disponible para las operaciones que admitan insumos activos.</p>
+      </div>
+      <label class="inv-switch">
+        {{ formulario.activo }}
+        <span class="inv-switch__pista" aria-hidden="true"></span>
+        <span class="visually-hidden">Activar o desactivar insumo</span>
+      </label>
+      {% if formulario.activo.errors %}<ul class="errorlist" role="alert">{% for error in formulario.activo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+
+    <div class="inv-form__acciones">
+      <a class="inv-form__cancelar" href="{% url 'inventario_gestion' %}">Cancelar</a>
+      <button
+        class="inv-form__guardar"
+        type="submit"
+        {% if modo_edicion and insumo.activo %}
+          data-confirm-accion="desactivar"
+          data-confirm-titulo="¿Desactivar insumo?"
+          data-confirm-nombre="{{ insumo.nombre }}"
+          data-confirm-detalle="Estás a punto de desactivar {{ insumo.nombre }}. Revisa si existen recetas o procesos de producción que dependan de este insumo."
+          data-confirm-aviso="Su historial y registros asociados deben conservarse."
+          data-confirm-etiqueta="Desactivar"
+          data-confirm-tono="principal"
+          data-confirm-icono="aviso"
+          data-confirm-ficha-nombre="{{ insumo.nombre }}"
+          data-confirm-ficha-meta="Existencia actual: {{ insumo.existencia_texto }}"
+        {% endif %}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        {{ envio|default:"Guardar" }}
+      </button>
+    </div>
   </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  {% if modo_edicion and insumo.activo %}
+  <script>
+  (function () {
+    var form = document.querySelector("[data-inv-form]");
+    if (!form) return;
+    var activo = form.querySelector("[name='activo']");
+    var boton = form.querySelector(".inv-form__guardar");
+    if (!activo || !boton) return;
+    function sincronizar() {
+      if (activo.checked) boton.removeAttribute("data-confirm");
+      else boton.setAttribute("data-confirm", "1");
+    }
+    activo.addEventListener("change", sincronizar);
+    sincronizar();
+  })();
+  </script>
+  {% endif %}
 {% endblock %}

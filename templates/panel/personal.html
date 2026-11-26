@@ -1,60 +1,263 @@
 {% extends "panel/indice.html" %}
-{% load interfaz %}
+{% load static interfaz %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/personal-panel.css' %}?v=per-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <section class="panel-bloque" aria-labelledby="titulo-alta">
-    <h2 id="titulo-alta">Crear ayudante</h2>
-    <p>La cuenta queda activa para el trabajo del taller. La contraseña se define aquí y no vuelve a mostrarse.</p>
-  <form class="panel-form formulario-amplio panel-form--secciones" method="post" novalidate>
+<div class="per-panel">
+  <header class="per-panel__cabecera">
+    <div>
+      <p class="per-panel__kicker">Administración / Personal</p>
+      <h1>Personal</h1>
+      <p class="per-panel__intro">Gestiona el equipo de trabajo y sus accesos al sistema.</p>
+    </div>
+    <button class="per-panel__alta" type="button" data-per-abrir>
+      <span aria-hidden="true">+</span> Nueva ayudante
+    </button>
+  </header>
+
+  <a class="per-panel__alta per-panel__alta--movil" href="#nueva-ayudante" data-per-abrir>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.2"/><path d="M19 8v6M16 11h6"/></svg>
+    Nueva ayudante
+  </a>
+
+  <section class="per-kpis" aria-label="Resumen de personal">
+    <div class="per-kpi per-kpi--total">
+      <span class="per-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-2a3.5 3.5 0 0 0-2.5-3.35M16.5 3.9a3.2 3.2 0 0 1 0 6.2"/></svg>
+      </span>
+      <strong>{{ conteos.total }}</strong>
+      <span>Personal autorizado</span>
+    </div>
+    <div class="per-kpi per-kpi--admin">
+      <span class="per-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4.5 6.5v5.2c0 4.4 3.1 8.4 7.5 9.3 4.4-.9 7.5-4.9 7.5-9.3V6.5L12 3Z"/><path d="m9.2 12 1.9 1.9 3.7-3.8"/></svg>
+      </span>
+      <strong>{{ conteos.administracion }}</strong>
+      <span>Administración</span>
+    </div>
+    <div class="per-kpi per-kpi--ayudante">
+      <span class="per-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h16v2H4z"/><path d="M6 10V8a6 6 0 0 1 12 0v2"/><path d="M5 12v7h14v-7"/></svg>
+      </span>
+      <strong>{{ conteos.ayudantes }}</strong>
+      <span>Ayudantes</span>
+    </div>
+  </section>
+
+  <section class="per-kpis per-kpis--movil" aria-label="Resumen móvil">
+    <div class="per-kpi per-kpi--total">
+      <strong>{{ conteos.total }}</strong>
+      <span>Personal autorizado</span>
+    </div>
+    <div class="per-kpi per-kpi--ayudante">
+      <strong>{{ conteos.ayudantes }}</strong>
+      <span>Ayudantes</span>
+    </div>
+  </section>
+
+  <section class="per-equipo" aria-labelledby="titulo-personal">
+    <header class="per-equipo__cabecera">
+      <h2 id="titulo-personal">Equipo de trabajo</h2>
+      <p>{{ conteos.total }} cuenta{{ conteos.total|pluralize }} en el listado actual</p>
+    </header>
+
+    {% if personal %}
+      <div class="per-tabla" role="table" aria-label="Personal autorizado">
+        <div class="per-tabla__cabeza" role="row">
+          <span role="columnheader">Integrante</span>
+          <span role="columnheader">Rol</span>
+          <span role="columnheader">Estado</span>
+        </div>
+        {% for fila in personal %}
+          <div class="per-tabla__fila" role="row">
+            <span class="per-tabla__persona" role="cell">
+              <span class="per-avatar per-avatar--{{ fila.rol_tono }}" aria-hidden="true">{{ fila.iniciales }}</span>
+              <span>
+                <strong>{{ fila.nombre }}</strong>
+                <em>{% if fila.persona.email %}{{ fila.persona.email }}{% else %}Sin correo{% endif %}</em>
+              </span>
+            </span>
+            <span role="cell">
+              <span class="per-rol per-rol--{{ fila.rol_tono }}">{{ fila.rol_etiqueta }}</span>
+            </span>
+            <span role="cell">
+              {% if fila.persona.is_active %}
+                <span class="per-estado per-estado--activa">Activa</span>
+              {% else %}
+                <span class="per-estado per-estado--inactiva">Inactiva</span>
+              {% endif %}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="per-cards" aria-label="Equipo en móvil">
+        {% for fila in personal %}
+          <article class="per-card">
+            <header class="per-card__cabecera">
+              <span class="per-avatar per-avatar--{{ fila.rol_tono }}" aria-hidden="true">{{ fila.iniciales }}</span>
+              <div>
+                <strong>{{ fila.nombre }}</strong>
+                <span>{{ fila.rol_etiqueta }}</span>
+              </div>
+              {% if fila.persona.is_active %}
+                <span class="per-estado per-estado--activa">Activa</span>
+              {% else %}
+                <span class="per-estado per-estado--inactiva">Inactiva</span>
+              {% endif %}
+            </header>
+            <p class="per-card__correo">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+              {% if fila.persona.email %}{{ fila.persona.email }}{% else %}Sin correo{% endif %}
+            </p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="per-panel__vacio">Todavía no hay personal autorizado.</p>
+    {% endif %}
+  </section>
+
+  <section class="per-roles" aria-labelledby="titulo-roles">
+    <h2 id="titulo-roles">Roles y permisos</h2>
+    <div class="per-roles__grid">
+      <article class="per-roles__item">
+        <span class="per-roles__icono per-roles__icono--admin" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4.5 6.5v5.2c0 4.4 3.1 8.4 7.5 9.3 4.4-.9 7.5-4.9 7.5-9.3V6.5L12 3Z"/><path d="m9.2 12 1.9 1.9 3.7-3.8"/></svg>
+        </span>
+        <div>
+          <strong>Administradora</strong>
+          <p>Gestión administrativa y comercial del negocio, según sus permisos.</p>
+        </div>
+      </article>
+      <article class="per-roles__item">
+        <span class="per-roles__icono per-roles__icono--ayudante" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h16v2H4z"/><path d="M6 10V8a6 6 0 0 1 12 0v2"/><path d="M5 12v7h14v-7"/></svg>
+        </span>
+        <div>
+          <strong>Ayudante</strong>
+          <p>Actividades operativas y de producción autorizadas.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<dialog class="per-dialogo" id="nueva-ayudante"{% if abrir_alta %} open{% endif %}>
+  <form class="per-alta" method="post" novalidate>
     {% csrf_token %}
+    <header class="per-alta__cabecera">
+      <div class="per-alta__titulo">
+        <span class="per-alta__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.2"/><path d="M19 8v6M16 11h6"/></svg>
+        </span>
+        <div>
+          <h2 id="titulo-alta">Nueva ayudante</h2>
+          <p>Incorpora una integrante a tu equipo.</p>
+        </div>
+      </div>
+      <button class="per-alta__cerrar" type="button" data-per-cerrar aria-label="Cerrar">×</button>
+    </header>
+
     {% if form.non_field_errors %}
       <div class="mensaje-error" role="alert">{{ form.non_field_errors }}</div>
     {% endif %}
-    {% for campo in form %}
-      <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo|campo_ui }}
-        {% if campo.help_text %}
-          <p class="ayuda">{{ campo.help_text }}</p>
-        {% endif %}
-        {% if campo.errors %}
-          <ul class="errorlist" role="alert">
-            {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
-          </ul>
-        {% endif %}
-      </div>
-    {% endfor %}
-    <button class="panel-enviar ui-boton ui-boton--guardar" type="submit">Crear ayudante</button>
-  </form>
-  </section>
 
-  <section class="panel-bloque" aria-labelledby="titulo-personal">
-    <h2 id="titulo-personal">Personal autorizado</h2>
-    {% if personal %}
-      <div class="tabla-marco">
-        <table class="tabla-panel">
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Correo</th>
-              <th>Rol</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for persona in personal %}
-              <tr>
-                <td data-etiqueta="Nombre">{{ persona.get_full_name|default:persona.username }}</td>
-                <td data-etiqueta="Correo">{% if persona.email %}{{ persona.email }}{% else %}Sin correo{% endif %}</td>
-                <td data-etiqueta="Rol">{{ persona.get_rol_display }}</td>
-                <td data-etiqueta="Estado">{% if persona.is_active %}<span class="estado estado--activa">Activa</span>{% else %}<span class="estado estado--inactiva">Inactiva</span>{% endif %}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+    <section class="per-alta__bloque">
+      <h3>Información personal</h3>
+      <div class="per-alta__grid">
+        {% for campo in form %}
+          {% if campo.name != "password1" and campo.name != "password2" %}
+            <div class="per-alta__campo{% if campo.name == 'email' %} per-alta__campo--ancho{% endif %}">
+              <label for="{{ campo.id_for_label }}">
+                {{ campo.label }}{% if campo.field.required %} <span aria-hidden="true">*</span>{% endif %}
+              </label>
+              {{ campo|campo_ui }}
+              {% if campo.errors %}
+                <ul class="errorlist" role="alert">
+                  {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
       </div>
-    {% else %}
-      <p>Todavía no hay personal autorizado.</p>
-    {% endif %}
-  </section>
+    </section>
+
+    <section class="per-alta__bloque">
+      <h3>Acceso y seguridad</h3>
+      <div class="per-alta__rol" aria-label="Rol asignado">
+        <span class="per-alta__rol-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4.5 6.5v5.2c0 4.4 3.1 8.4 7.5 9.3 4.4-.9 7.5-4.9 7.5-9.3V6.5L12 3Z"/><path d="m9.2 12 1.9 1.9 3.7-3.8"/></svg>
+        </span>
+        <div>
+          <strong>Ayudante de producción</strong>
+          <span>Rol asignado automáticamente</span>
+        </div>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      </div>
+      <div class="per-alta__grid">
+        {% for campo in form %}
+          {% if campo.name == "password1" or campo.name == "password2" %}
+            <div class="per-alta__campo">
+              <label for="{{ campo.id_for_label }}">
+                {{ campo.label }} <span aria-hidden="true">*</span>
+              </label>
+              <div class="per-alta__clave">
+                {{ campo|campo_ui }}
+              </div>
+              {% if campo.help_text and campo.name == "password1" %}
+                <p class="ayuda">{{ campo.help_text }}</p>
+              {% endif %}
+              {% if campo.errors %}
+                <ul class="errorlist" role="alert">
+                  {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <footer class="per-alta__acciones">
+      <button class="per-alta__cancelar" type="button" data-per-cerrar>Cancelar</button>
+      <button class="per-alta__crear ui-boton ui-boton--guardar" type="submit">Crear ayudante</button>
+    </footer>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script>
+    (function () {
+      var dialogo = document.getElementById("nueva-ayudante");
+      if (!dialogo) return;
+      function abrir(e) {
+        if (e) e.preventDefault();
+        if (typeof dialogo.showModal === "function") dialogo.showModal();
+        else dialogo.setAttribute("open", "");
+      }
+      function cerrar() {
+        if (typeof dialogo.close === "function") dialogo.close();
+        else dialogo.removeAttribute("open");
+      }
+      document.querySelectorAll("[data-per-abrir]").forEach(function (boton) {
+        boton.addEventListener("click", abrir);
+      });
+      document.querySelectorAll("[data-per-cerrar]").forEach(function (boton) {
+        boton.addEventListener("click", cerrar);
+      });
+      {% if abrir_alta %}
+      if (typeof dialogo.showModal === "function" && !dialogo.open) dialogo.showModal();
+      {% endif %}
+    })();
+  </script>
 {% endblock %}

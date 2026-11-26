@@ -1,66 +1,135 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-5">
+  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p><a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'clientes_gestion' %}">Volver a clientes</a></p>
-  <dl class="ficha">
-    <div><dt>Nombre</dt><dd>{{ cliente.get_full_name|default:"Sin nombre" }}</dd></div>
-    <div><dt>Correo</dt><dd>{{ cliente.email }}</dd></div>
-    <div><dt>Teléfono</dt><dd>{% if cliente.telefono %}{{ cliente.telefono }}{% else %}Sin teléfono{% endif %}</dd></div>
-    <div><dt>Estado</dt><dd>{% if cliente.is_active %}Activa{% else %}Inactiva{% endif %}</dd></div>
-    <div><dt>Registro</dt><dd>{{ cliente.date_joined|date:"d-m-Y H:i" }}</dd></div>
-  </dl>
-  <section class="panel-bloque" aria-labelledby="titulo-cotizaciones">
-    <h2 id="titulo-cotizaciones">Cotizaciones</h2>
-    {% if cotizaciones %}
-      <div class="tabla-marco">
-        <table class="tabla-panel">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Estado</th>
-              <th>Fecha</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for cotizacion in cotizaciones %}
-              <tr>
-                <td data-etiqueta="Código"><a href="{% url 'cotizacion_gestion' cotizacion.codigo %}">{{ cotizacion.codigo }}</a></td>
-                <td data-etiqueta="Estado"><span class="estado estado--{{ cotizacion.estado }}">{{ cotizacion.get_estado_display }}</span></td>
-                <td data-etiqueta="Fecha">{{ cotizacion.creada|date:"d-m-Y" }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+<div class="ficha-detalle cli-detalle">
+  <header class="ficha-detalle__cabecera">
+    <div class="cli-detalle__hero">
+      <span class="cli-avatar" aria-hidden="true">{{ iniciales }}</span>
+      <div>
+        <p class="ficha-detalle__migas">
+          <a href="{% url 'clientes_gestion' %}">Clientes</a>
+          <span aria-hidden="true">›</span>
+          <span>Detalle</span>
+        </p>
+        <h1>{{ cliente.get_full_name|default:cliente.email }}</h1>
+        <p class="ficha-detalle__fecha">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+          Registro {{ cliente.date_joined|date:"j M Y" }} · {{ cliente.date_joined|date:"H:i" }}
+        </p>
       </div>
+    </div>
+    {% if cliente.is_active %}
+      <span class="cli-estado cli-estado--activa">Activa</span>
     {% else %}
-      <p>Esta clienta todavía no tiene cotizaciones.</p>
+      <span class="cli-estado cli-estado--inactiva">Inactiva</span>
     {% endif %}
+  </header>
+
+  <section class="cli-detalle__metricas" aria-label="Resumen comercial">
+    <div class="cli-detalle__metrica">
+      <span>Pedidos</span>
+      <strong>{{ resumen_cliente.pedidos }}</strong>
+    </div>
+    <div class="cli-detalle__metrica">
+      <span>Total comprado</span>
+      <strong>{{ resumen_cliente.total_texto }}</strong>
+    </div>
+    <div class="cli-detalle__metrica">
+      <span>Última compra</span>
+      <strong>{% if resumen_cliente.ultima %}{{ resumen_cliente.ultima|date:"j M Y" }}{% else %}Sin compras{% endif %}</strong>
+    </div>
   </section>
-  <section class="panel-bloque" aria-labelledby="titulo-pedidos">
-    <h2 id="titulo-pedidos">Pedidos</h2>
-    {% if pedidos %}
-      <div class="tabla-marco">
-        <table class="tabla-panel">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Estado</th>
-              <th>Fecha</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for pedido in pedidos %}
+
+  <div class="cli-detalle__cuerpo">
+    <div class="cli-detalle__col">
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="cliente" titulo="Datos de contacto" %}
+        <div class="ficha-contacto">
+          <strong>{{ cliente.get_full_name|default:"Sin nombre" }}</strong>
+          <p>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+            <a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a>
+          </p>
+          <p>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/></svg>
+            {% if cliente.telefono %}
+              <a href="tel:{{ cliente.telefono }}">{{ cliente.telefono }}</a>
+            {% else %}
+              Sin teléfono
+            {% endif %}
+          </p>
+        </div>
+      </section>
+
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="portapapeles" titulo="Cotizaciones" %}
+        {% if cotizaciones %}
+          <table class="ficha-tabla">
+            <thead>
               <tr>
-                <td data-etiqueta="Código"><a href="{% url 'pedido_gestion' pedido.codigo %}">{{ pedido.codigo }}</a></td>
-                <td data-etiqueta="Estado"><span class="estado estado--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></td>
-                <td data-etiqueta="Fecha">{{ pedido.creada|date:"d-m-Y" }}</td>
+                <th>Código</th>
+                <th>Estado</th>
+                <th>Fecha</th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p>Esta clienta todavía no tiene pedidos.</p>
-    {% endif %}
-  </section>
+            </thead>
+            <tbody>
+              {% for cotizacion in cotizaciones %}
+                <tr>
+                  <td><a href="{% url 'cotizacion_gestion' cotizacion.codigo %}">{{ cotizacion.codigo }}</a></td>
+                  <td><span class="estado estado--{{ cotizacion.estado }}">{{ cotizacion.get_estado_display }}</span></td>
+                  <td>{{ cotizacion.creada|date:"j M Y" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="ficha-card__vacio">Esta clienta todavía no tiene cotizaciones.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="cli-detalle__col">
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Pedidos" %}
+        {% if pedidos %}
+          <table class="ficha-tabla">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Estado</th>
+                <th>Total</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for pedido in pedidos %}
+                <tr>
+                  <td><a href="{% url 'pedido_gestion' pedido.codigo %}">{{ pedido.codigo }}</a></td>
+                  <td><span class="estado estado--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></td>
+                  <td>{{ pedido.total_texto }}</td>
+                  <td>{{ pedido.creada|date:"j M Y" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="ficha-card__vacio">Esta clienta todavía no tiene pedidos.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <p class="ficha-detalle__volver">
+    <a href="{% url 'clientes_gestion' %}">← Volver a clientes</a>
+  </p>
+</div>
 {% endblock %}

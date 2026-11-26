@@ -5,7 +5,7 @@
 {% block descripcion %}{{ panel.introduccion }}{% endblock %}
 
 {% block estilos_extra %}
-  <link rel="stylesheet" href="{% static 'css/panel.css' %}?v=alertas-stock-2">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}?v=sans-titulos-1">
 {% endblock %}
 
 {% block cuerpo %}
@@ -37,21 +37,29 @@
     </header>
     <div class="panel-cuerpo">
       <nav id="panel-nav" class="panel-nav panel-nav--cerrado" aria-label="{{ panel.kicker }}">
-        <p class="panel-nav__titulo">{{ panel.kicker }}</p>
-        <ul>
-          {% for modulo in panel.modulos %}
-            <li>
-              {% if modulo.disponible %}
-                <a href="{% url modulo.ruta %}" {% if seccion_panel == modulo.ruta %}aria-current="page"{% endif %}>{{ modulo.etiqueta }}</a>
-              {% else %}
-                <span class="panel-nav__pendiente">
-                  {{ modulo.etiqueta }}
-                  <span class="panel-estado">Pendiente</span>
-                </span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
+        {% for grupo in panel.grupos %}
+          <div class="panel-nav__grupo">
+            <p class="panel-nav__categoria">{{ grupo.categoria }}</p>
+            <ul>
+              {% for modulo in grupo.modulos %}
+                <li>
+                  {% if modulo.disponible %}
+                    <a href="{% url modulo.ruta %}" {% if seccion_panel == modulo.ruta %}aria-current="page"{% endif %}>
+                      <span class="panel-nav__icono">{% include "panel/_nav_icono.html" with icono=modulo.icono %}</span>
+                      <span class="panel-nav__texto">{{ modulo.etiqueta }}</span>
+                    </a>
+                  {% else %}
+                    <span class="panel-nav__pendiente">
+                      <span class="panel-nav__icono">{% include "panel/_nav_icono.html" with icono=modulo.icono %}</span>
+                      <span class="panel-nav__texto">{{ modulo.etiqueta }}</span>
+                      <span class="panel-estado">Pendiente</span>
+                    </span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
       </nav>
       <main id="contenido" class="panel-main">
         {% block panel_intro %}<header class="panel-intro">
@@ -63,11 +71,6 @@
           {% endif %}
         </header>{% endblock %}
         {% include "core/_avisos.html" %}
-        {% if demo_filtro %}<form method="get" class="demo-filtro">
-          {% for clave, valor in request.GET.items %}{% if clave != "incluir_demo" %}<input type="hidden" name="{{ clave }}" value="{{ valor }}">{% endif %}{% endfor %}
-          <label><input type="checkbox" name="incluir_demo" value="1" {% if incluir_demo %}checked{% endif %}> Mostrar registros de demostración</label><button class="ui-boton ui-boton--navegacion" type="submit">Aplicar</button>
-          <p class="ayuda">Los ejemplos marcados se ocultan por defecto; sus registros y relaciones se conservan.</p>
-        </form>{% endif %}
         {% block panel_cuerpo %}
         {% if resumen %}
           <section class="indicadores" aria-label="Indicadores">
@@ -132,9 +135,6 @@
               {% endif %}
             </section>
           </div>
-          {% if resumen.demo_pedidos or resumen.demo_cotizaciones %}
-            <p class="ayuda">Hay {{ resumen.demo_cotizaciones }} cotizaciones y {{ resumen.demo_pedidos }} pedidos marcados como demostración. No entran en estos indicadores.</p>
-          {% endif %}
         {% endif %}
         <ul class="panel-lista">
           {% for modulo in panel.modulos %}
@@ -153,5 +153,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/panel.js' %}?v=alertas-stock-3"></script>
+  <script src="{% static 'js/panel.js' %}?v=panel-sin-confirm-4"></script>
 {% endblock %}

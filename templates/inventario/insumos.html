@@ -1,63 +1,157 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="interno-accion interno-accion--primaria ui-boton" href="{% url 'inventario_nuevo' %}">Nuevo insumo</a>
-    <a class="interno-accion interno-accion--secundaria ui-boton ui-boton--guardar" href="{% url 'inventario_entrada' %}">Registrar entrada</a>
-    <a class="interno-accion interno-accion--secundaria ui-boton ui-boton--guardar" href="{% url 'inventario_ajuste' %}">Registrar ajuste</a>
-    <a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'inventario_movimientos' %}">Movimientos</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_consumos' %}">Insumos utilizados</a>
-    <a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'inventario_recetas' %}">Recetas</a>
-  </p>
-  <form class="interno-filtros" method="get" role="search">
-    {% if incluir_demo %}<input type="hidden" name="incluir_demo" value="1">{% endif %}
-    <div class="interno-filtros__campo">
-      <label for="id_q">Buscar por nombre</label>
-      <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120">
+<div class="inv-panel">
+  <header class="inv-panel__cabecera">
+    <div>
+      <p class="inv-panel__kicker">Operaciones</p>
+      <h1>Inventario</h1>
+      <p class="inv-panel__intro">Controla las existencias y el abastecimiento de insumos.</p>
     </div>
-    <div class="interno-filtros__campo">
-      <label for="id_aviso">Aviso</label>
-      <select id="id_aviso" name="aviso">
+  </header>
+
+  {% include "inventario/_pestanas.html" %}
+
+  <p class="visually-hidden">Insumos bajo el mínimo: {{ bajos }}.</p>
+
+  <section class="inv-resumen" aria-label="Resumen de existencias">
+    <a
+      class="inv-resumen__tarjeta{% if not aviso %} is-activa{% endif %}"
+      href="{% url 'inventario_gestion' %}{% if busqueda %}?q={{ busqueda|urlencode }}{% endif %}"
+    >
+      <span class="inv-resumen__glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+      </span>
+      <strong>{{ resumen.registrados }}</strong>
+      <span>Insumos registrados</span>
+    </a>
+    <a
+      class="inv-resumen__tarjeta inv-resumen__tarjeta--aviso{% if aviso == 'bajo' %} is-activa{% endif %}"
+      href="?aviso=bajo{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}"
+    >
+      <span class="inv-resumen__glyph inv-resumen__glyph--aviso" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
+      </span>
+      <strong>{{ resumen.bajos }}</strong>
+      <span>Bajo mínimo</span>
+    </a>
+    <a
+      class="inv-resumen__tarjeta inv-resumen__tarjeta--peligro{% if aviso == 'agotado' %} is-activa{% endif %}"
+      href="?aviso=agotado{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}"
+    >
+      <span class="inv-resumen__glyph inv-resumen__glyph--peligro" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
+      </span>
+      <strong>{{ resumen.agotados }}</strong>
+      <span>Agotados</span>
+    </a>
+  </section>
+
+  <div class="inv-acciones">
+    <a class="inv-acciones__primaria" href="{% url 'inventario_entrada' %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Registrar entrada
+    </a>
+    <a class="inv-acciones__secundaria" href="{% url 'inventario_nuevo' %}">Nuevo insumo</a>
+    <a class="inv-acciones__secundaria" href="{% url 'inventario_ajuste' %}">Registrar ajuste</a>
+  </div>
+
+  <section class="inv-lista">
+    <div class="inv-lista__cabecera">
+      <h2>Existencias actuales</h2>
+      <span>{{ mostrando }} insumo{{ mostrando|pluralize }}</span>
+    </div>
+
+    <form class="inv-filtros" method="get" role="search">
+      <label class="visually-hidden" for="id_q_inv">Buscar por nombre</label>
+      <div class="inv-filtros__buscar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="id_q_inv" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo...">
+      </div>
+      <label class="visually-hidden" for="id_aviso">Aviso</label>
+      <select id="id_aviso" name="aviso" class="inv-filtros__select">
         <option value="">Todos</option>
         <option value="bajo" {% if aviso == "bajo" %}selected{% endif %}>Bajo el mínimo</option>
+        <option value="agotado" {% if aviso == "agotado" %}selected{% endif %}>Agotados</option>
+        <option value="critico" {% if aviso == "critico" %}selected{% endif %}>Stock crítico</option>
       </select>
-    </div>
-    <button class="interno-filtros__buscar ui-boton" type="submit">Buscar</button>
-  </form>
-  <p>Insumos bajo el mínimo: {{ bajos }}.</p>
-  {% if insumos %}
-    <div class="tabla-marco">
-      <table class="tabla-panel">
-        <thead>
-          <tr>
-            <th>Insumo</th>
-            <th>Existencia</th>
-            <th>Unidad</th>
-            <th>Mínimo</th>
-            <th>Estado</th>
-            <th>Actualización</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for insumo in insumos %}
-            <tr>
-              <td data-etiqueta="Insumo">{{ insumo.nombre }}</td>
-              <td data-etiqueta="Existencia">{{ insumo.existencia }}</td>
-              <td data-etiqueta="Unidad">{{ insumo.get_unidad_display }}</td>
-              <td data-etiqueta="Mínimo">{{ insumo.stock_minimo }}</td>
-              <td data-etiqueta="Estado">
-                {% if "DEMO · " in insumo.nombre %}<span class="estado">Ejemplo de prueba</span>{% endif %}
-                <span class="estado stock--{{ insumo.nivel_stock }}">{{ insumo.etiqueta_stock }}</span>
-              </td>
-              <td data-etiqueta="Actualización">{{ insumo.actualizado|date:"d-m-Y H:i" }}</td>
-              <td data-etiqueta="Acción"><a class="interno-accion interno-accion--enlace ui-boton ui-boton--editar" href="{% url 'inventario_editar' insumo.pk %}">Editar</a> <a class="ui-boton ui-boton--secundario" href="{% url 'inventario_ficha' insumo.pk %}">Historial</a></td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p>Todavía no hay insumos registrados.</p>
-  {% endif %}
+      <div class="inv-filtros__acciones">
+        {% if hay_filtros %}
+          <a class="inv-filtros__limpiar" href="{% url 'inventario_gestion' %}">Limpiar</a>
+        {% endif %}
+        <button class="inv-filtros__aplicar" type="submit">Filtrar</button>
+      </div>
+    </form>
+
+    {% if insumos %}
+      <div class="inv-tabla" aria-label="Existencias actuales">
+        <div class="inv-tabla__cabeza" aria-hidden="true">
+          <span>Insumo</span>
+          <span>Existencia</span>
+          <span>Mínimo</span>
+          <span>Estado</span>
+          <span></span>
+        </div>
+        {% for insumo in insumos %}
+          <div class="inv-tabla__fila">
+            <div class="inv-tabla__nombre">
+              <span class="inv-tabla__icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+              </span>
+              <div>
+                <strong>{{ insumo.nombre }}</strong>
+                <span class="inv-tabla__meta">Actualizado {{ insumo.actualizado|date:"d-m-Y H:i" }}</span>
+              </div>
+            </div>
+            <span class="inv-tabla__num">{{ insumo.existencia_texto }}</span>
+            <span class="inv-tabla__num inv-tabla__num--suave">{{ insumo.minimo_texto }}</span>
+            <span class="inv-tabla__estado">
+              {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock_corta %}
+            </span>
+            <details class="inv-menu">
+              <summary aria-label="Acciones de {{ insumo.nombre }}">
+                <span aria-hidden="true">⋯</span>
+              </summary>
+              <div class="inv-menu__lista">
+                <a href="{% url 'inventario_editar' insumo.pk %}">Editar</a>
+                <a href="{% url 'inventario_ficha' insumo.pk %}">Historial</a>
+              </div>
+            </details>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="inv-tarjetas">
+        {% for insumo in insumos %}
+          <article class="inv-tarjeta">
+            <div class="inv-tarjeta__arriba">
+              <strong>{{ insumo.nombre }}</strong>
+              {% include "inventario/_estado_badge.html" with nivel=insumo.nivel_stock etiqueta=insumo.etiqueta_stock_corta %}
+            </div>
+            <dl class="inv-tarjeta__datos">
+              <div><dt>Existencia</dt><dd>{{ insumo.existencia_texto }}</dd></div>
+              <div><dt>Mínimo</dt><dd>{{ insumo.minimo_texto }}</dd></div>
+            </dl>
+            <div class="inv-tarjeta__pie">
+              <a href="{% url 'inventario_ficha' insumo.pk %}">Historial</a>
+              <a class="inv-tarjeta__editar" href="{% url 'inventario_editar' insumo.pk %}">Editar ›</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <p class="inv-lista__pie">Mostrando {{ mostrando }} de {{ total_registros }} insumo{{ total_registros|pluralize }}.</p>
+    {% else %}
+      <p class="inv-lista__vacio">Todavía no hay insumos registrados.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

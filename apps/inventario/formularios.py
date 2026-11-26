@@ -8,6 +8,23 @@ from apps.pedidos.models import Pedido
 from .servicios import cantidad_exacta
 
 
+class InsumoSelect(forms.Select):
+    """Select de insumos con la unidad en data-unidad para la UI de entrada."""
+
+    def __init__(self, attrs=None, choices=(), unidades=None):
+        super().__init__(attrs, choices)
+        self.unidades = unidades or {}
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(
+            name, value, label, selected, index, subindex=subindex, attrs=attrs
+        )
+        clave = str(getattr(value, "value", value) or "")
+        if clave in self.unidades:
+            option["attrs"]["data-unidad"] = self.unidades[clave]
+        return option
+
+
 class _Base(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -16,14 +33,26 @@ class _Base(forms.Form):
 
 
 class InsumoForm(_Base):
-    nombre = forms.CharField(label="Nombre", max_length=120)
-    unidad = forms.ChoiceField(label="Unidad", choices=Insumo.Unidad.choices)
+    nombre = forms.CharField(label="Nombre del insumo", max_length=120)
+    unidad = forms.ChoiceField(label="Unidad de medida", choices=Insumo.Unidad.choices)
     stock_minimo = forms.CharField(
         label="Stock mínimo",
-        help_text="En la unidad del insumo. Define el nivel bajo; la campana solo notifica críticos y agotados.",
+        help_text="Nivel de advertencia para abastecimiento.",
     )
-    stock_critico = forms.CharField(label="Stock crítico", required=False, help_text="Umbral absoluto en la unidad del insumo. Vacío: sin nivel crítico. No puede superar el mínimo. Cero se distingue como agotado.")
-    activo = forms.BooleanField(label="Activo", required=False, initial=True)
+    stock_critico = forms.CharField(
+        label="Stock crítico",
+        required=False,
+        help_text="Nivel que activa las notificaciones.",
+    )
+    activo = forms.BooleanField(label="Insumo activo", required=False, initial=True)
+
+    def __init__(self, *args, edicion=False, unidad_corta="", **kwargs):
+        super().__init__(*args, **kwargs)
+        if unidad_corta:
+            self.fields["stock_minimo"].label = f"Stock mínimo ({unidad_corta})"
+            self.fields["stock_critico"].label = f"Stock crítico ({unidad_corta})"
+        if edicion:
+            self.fields["unidad"].widget = forms.HiddenInput()
 
     def clean_stock_critico(self):
         valor = self.cleaned_data.get("stock_critico")
@@ -61,21 +90,85 @@ class MovimientoForm(_Base):
 
 
 class EntradaForm(MovimientoForm):
-    es_compra = forms.BooleanField(label="Es una compra", required=False, help_text="Una entrada no implica una compra. Marca solo si corresponde.")
+    es_compra = forms.BooleanField(
+        label="Sí, esta entrada corresponde a una compra",
+        required=False,
+        help_text="Déjalo sin marcar si es donación, devolución, conteo u otro ingreso sin compra.",
+    )
     fecha_compra = forms.DateField(label="Fecha de compra", required=False, widget=forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d"), input_formats=["%Y-%m-%d"])
-    precio_compra = forms.DecimalField(label="Importe total de compra (CLP)", min_value=0, max_digits=12, decimal_places=2, required=False)
-    proveedor = forms.CharField(label="Proveedor u origen", max_length=160, required=False)
-    tipo_referencia = forms.ChoiceField(label="Tipo de referencia", required=False, choices=(("", "Selecciona si es una compra"), ("documento", "Documento de compra"), ("interna", "Referencia interna (sin documento formal)")))
-    referencia_compra = forms.CharField(label="Referencia de compra", max_length=160, required=False, help_text="Usa el documento real o una referencia interna propia, sin inventar facturas. Se admite una entrada por insumo, proveedor y referencia. Otros insumos del mismo documento usan la misma referencia; consolida las líneas repetidas de un insumo en una sola entrada.")
+    precio_compra = forms.DecimalField(
+        label="Importe total pagado (CLP)",
+        min_value=0,
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        help_text="Total de esta línea de insumo, no el ticket completo si trae varios productos.",
+    )
+    proveedor = forms.CharField(
+        label="Proveedor u origen",
+        max_length=160,
+        required=False,
+        help_text="Nombre del proveedor o del lugar de compra.",
+    )
+    tipo_referencia = forms.ChoiceField(
+        label="Tipo de referencia",
+        required=False,
+        choices=(
+            ("", "Selecciona el tipo"),
+            ("documento", "Documento de compra (boleta, factura…)"),
+            ("interna", "Referencia interna (sin documento formal)"),
+        ),
+        help_text="Elige documento si tienes boleta o factura; si no, usa una referencia interna clara.",
+    )
+    referencia_compra = forms.CharField(
+        label="Nº o código de referencia",
+        max_length=160,
+        required=False,
+        help_text="Número del documento o código interno. Un mismo insumo + proveedor + referencia no se puede cargar dos veces. Si el documento trae varios insumos, usa la misma referencia en cada entrada.",
+    )
     caducidad = forms.DateField(label="Fecha de caducidad", required=False, widget=forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d"), input_formats=["%Y-%m-%d"])
-    lote = forms.CharField(label="Referencia de lote", max_length=100, required=False)
-    observaciones = forms.CharField(label="Observaciones del abastecimiento", max_length=1000, required=False, widget=forms.Textarea(attrs={"rows":3}))
+    lote = forms.CharField(
+        label="Lote o código de envase",
+        max_length=100,
+        required=False,
+        help_text="Si el envase trae un código de lote, anótalo aquí.",
+    )
+    observaciones = forms.CharField(
+        label="Notas del ingreso",
+        max_length=1000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Cualquier detalle útil: marca, estado del envase, etc.",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        insumos = list(Insumo.objects.filter(activo=True).order_by("nombre"))
+        unidades = {str(insumo.pk): insumo.get_unidad_display() for insumo in insumos}
+        campo = self.fields["insumo"]
+        campo.queryset = Insumo.objects.filter(pk__in=[i.pk for i in insumos]).order_by("nombre")
+        campo.widget = InsumoSelect(attrs=campo.widget.attrs, unidades=unidades)
+        # Al reemplazar el widget hay que volver a enlazar las opciones del ModelChoiceField.
+        campo.widget.choices = campo.choices
+        campo.label = "Insumo"
+        campo.help_text = ""
+        campo.label_from_instance = (
+            lambda insumo: f"{insumo.nombre} · {insumo.get_unidad_display()}"
+        )
+        self.fields["cantidad"].label = "Cantidad"
+        self.fields["cantidad"].help_text = "Hasta 3 decimales."
+        self.fields["motivo"].label = "Motivo del ingreso"
+        self.fields["motivo"].help_text = "Ej.: reposición de stock, donación, devolución."
+        self.fields["motivo"].widget.attrs["rows"] = 2
+        self.fields["motivo"].widget.attrs["placeholder"] = "Describe por qué entra este stock"
+        self.fields["es_compra"].label = "Esta entrada corresponde a una compra"
+        self.fields["observaciones"].label = "Observaciones (opcional)"
+        self.fields["observaciones"].help_text = ""
+        self.fields["observaciones"].widget.attrs["placeholder"] = "Marca, estado del envase u otros detalles..."
+        self.fields["observaciones"].widget.attrs["rows"] = 3
         self.fields["fecha_compra"].widget.attrs["max"] = timezone.localdate().isoformat()
-        self.fields["fecha_compra"].help_text = "Obligatoria si es una compra. No puede ser posterior a hoy."
-        self.fields["caducidad"].help_text = "Opcional. No puede ser anterior a la compra; admite registros históricos."
+        self.fields["fecha_compra"].help_text = "Obligatoria en compras. No puede ser posterior a hoy."
+        self.fields["caducidad"].help_text = "Opcional. No puede ser anterior a la fecha de compra."
         for nombre in ("fecha_compra", "caducidad"):
             self.fields[nombre].error_messages["invalid"] = "Introduce una fecha válida."
 
@@ -107,8 +200,6 @@ class ConsumosFiltroForm(_Base):
     fecha_final = forms.DateField(label="Fecha final", required=False, widget=forms.DateInput(attrs={"type":"date"}))
     insumo = forms.ModelChoiceField(label="Insumo", queryset=Insumo.objects.order_by("nombre"), required=False)
     pedido = forms.ModelChoiceField(label="Pedido", queryset=Pedido.objects.order_by("-creada"), required=False)
-    incluir_demo = forms.BooleanField(label="Incluir registros de demostración", required=False)
-
     def clean(self):
         datos = super().clean()
         if datos.get("fecha_inicial") and datos.get("fecha_final") and datos["fecha_inicial"] > datos["fecha_final"]:

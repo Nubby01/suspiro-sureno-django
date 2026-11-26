@@ -46,6 +46,23 @@
     formulario.addEventListener("input", pintar.bind(null, formulario));
   });
 
+  Array.prototype.forEach.call(document.querySelectorAll("[data-stepper]"), function (stepper) {
+    var campo = stepper.querySelector("input[name='cantidad']");
+    var menos = stepper.querySelector("[data-stepper-menos]");
+    var mas = stepper.querySelector("[data-stepper-mas]");
+    if (!campo) return;
+    function ajustar(delta) {
+      var actual = parseInt(campo.value, 10);
+      if (!isFinite(actual)) actual = 1;
+      var siguiente = Math.min(99, Math.max(1, actual + delta));
+      campo.value = String(siguiente);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+      campo.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (menos) menos.addEventListener("click", function () { ajustar(-1); });
+    if (mas) mas.addEventListener("click", function () { ajustar(1); });
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll("[data-abrir-selector]"), function (boton) {
     boton.addEventListener("click", function () {
       var dialogo = document.getElementById(boton.getAttribute("data-abrir-selector"));
@@ -88,8 +105,6 @@
   if (!buscador) return;
   var aviso = document.querySelector("[data-sin-resultado]");
   var limpiar = document.querySelector("[data-limpiar-busqueda]");
-  var menuBoton = document.querySelector("[data-categorias-toggle]");
-  var navegacion = document.querySelector(".catalogo-nav");
   var todos = document.querySelector("[data-catalogo-todos]");
   var navegando = false;
   var marco = 0;
@@ -105,26 +120,11 @@
     }
   }
 
-  function etiquetaDe(enlace) {
-    if (!enlace) return "Todas las categorías";
-    var largo = enlace.querySelector(".catalogo-nav__largo");
-    return (largo ? largo.textContent : enlace.textContent).replace(/\s+/g, " ").trim();
-  }
-
   function marcar(enlace) {
     Array.prototype.forEach.call(document.querySelectorAll(".catalogo-nav a"), function (otro) {
       if (otro === enlace) otro.setAttribute("aria-current", "location");
       else otro.removeAttribute("aria-current");
     });
-    if (menuBoton) menuBoton.setAttribute("aria-label", "Categorías. " + etiquetaDe(enlace));
-  }
-
-  function cerrarMenu(devolverFoco) {
-    if (!menuBoton || !navegacion) return;
-    var abierto = menuBoton.getAttribute("aria-expanded") === "true";
-    menuBoton.setAttribute("aria-expanded", "false");
-    navegacion.classList.remove("catalogo-nav--abierto");
-    if (devolverFoco && abierto) menuBoton.focus();
   }
 
   function sincronizarActiva() {
@@ -178,30 +178,13 @@
       var destino = document.getElementById((enlace.getAttribute("href") || "").slice(1));
       if (destino && destino.hidden) {
         evento.preventDefault();
-        cerrarMenu(false);
         return;
       }
       navegando = true;
       marcar(enlace);
-      cerrarMenu(false);
       window.setTimeout(function () { navegando = false; sincronizarActiva(); }, 900);
     });
   });
-  if (menuBoton && navegacion) {
-    menuBoton.addEventListener("click", function () {
-      var abrir = menuBoton.getAttribute("aria-expanded") !== "true";
-      menuBoton.setAttribute("aria-expanded", abrir ? "true" : "false");
-      navegacion.classList.toggle("catalogo-nav--abierto", abrir);
-    });
-    document.addEventListener("click", function (evento) {
-      if (menuBoton.contains(evento.target) || navegacion.contains(evento.target)) return;
-      cerrarMenu(false);
-    });
-    document.addEventListener("keydown", function (evento) {
-      if (evento.key !== "Escape" || document.querySelector("dialog[open]")) return;
-      cerrarMenu(true);
-    });
-  }
   medirBarra();
   if (window.ResizeObserver) {
     var observador = new ResizeObserver(medirBarra);

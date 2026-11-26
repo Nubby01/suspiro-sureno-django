@@ -1,0 +1,24 @@
+{% if producto %}
+<nav class="producto-editar__pestanas" aria-label="Secciones del producto">
+  <a
+    class="producto-editar__pestana{% if pestana_catalogo == 'informacion' %} is-activa{% endif %}"
+    href="{% url 'catalogo_editar' producto.id %}"
+    {% if pestana_catalogo == "informacion" %}aria-current="page"{% endif %}
+  >Información</a>
+  <a
+    class="producto-editar__pestana{% if pestana_catalogo == 'variantes' %} is-activa{% endif %}"
+    href="{% url 'catalogo_variantes' producto.id %}"
+    {% if pestana_catalogo == "variantes" %}aria-current="page"{% endif %}
+  >Variantes y precios</a>
+  <a
+    class="producto-editar__pestana{% if pestana_catalogo == 'galeria' %} is-activa{% endif %}"
+    href="{% url 'catalogo_galeria' producto.id %}"
+    {% if pestana_catalogo == "galeria" %}aria-current="page"{% endif %}
+  >Galería</a>
+  <a
+    class="producto-editar__pestana{% if pestana_catalogo == 'recetas' %} is-activa{% endif %}"
+    href="{% url 'catalogo_recetas' producto.id %}"
+    {% if pestana_catalogo == "recetas" %}aria-current="page"{% endif %}
+  >Recetas e insumos</a>
+</nav>
+{% endif %}

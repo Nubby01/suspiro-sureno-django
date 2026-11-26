@@ -1,16 +1,15 @@
 {% extends "panel/indice.html" %}
 {% load interfaz %}
 {% load static %}
-{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=1">{% endblock %}
+{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1"><link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=1">{% endblock %}
 {% block panel_cuerpo %}
-<p><a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_gestion' %}">Volver al inventario</a></p>
+{% include "inventario/_pestanas.html" %}
+<p style="margin:.85rem 0 0"></p>
 <form class="panel-form formulario-amplio" method="get" novalidate>
-  {% for campo in formulario %}{% if campo.name != "incluir_demo" %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo|campo_ui }}{{ campo.errors }}</div>{% endif %}{% endfor %}
+  {% for campo in formulario %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo|campo_ui }}{{ campo.errors }}</div>{% endfor %}
   <div class="consumos-acciones">
     <button class="ui-boton" type="submit">Consultar consumos</button>
     <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_consumos' %}">Limpiar filtros</a>
-    <label class="consumos-acciones__demostracion" for="{{ formulario.incluir_demo.id_for_label }}">{{ formulario.incluir_demo }}<span>{{ formulario.incluir_demo.label }}</span></label>
-    {{ formulario.incluir_demo.errors }}
   </div>
 </form>
 <p class="ayuda">Las fechas incluyen el día inicial y final completos, en la zona horaria del proyecto. Solo se muestran consumos de producción; no entradas ni ajustes. Las cantidades de unidades diferentes no se suman entre sí.</p>

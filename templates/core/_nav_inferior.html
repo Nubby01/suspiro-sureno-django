@@ -1,0 +1,20 @@
+{% if "/cuenta/gestion" not in request.path and "/admin/" not in request.path %}
+<nav class="nav-inferior" aria-label="Accesos principales">
+  <a href="{% url 'inicio' %}" class="nav-inferior__enlace{% if request.resolver_match.url_name == 'inicio' %} is-activo{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 10.5 12 4l7.5 6.5V20a1 1 0 0 1-1 1h-4.2v-5.2h-4.6V21H5.5a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span>Inicio</span>
+  </a>
+  <a href="{% url 'catalogo' %}" class="nav-inferior__enlace{% if request.resolver_match.url_name == 'catalogo' or request.resolver_match.url_name == 'producto_detalle' %} is-activo{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7.5h14v11.2a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 18.7V7.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 7.5V6.2A3.8 3.8 0 0 1 12 2.4 3.8 3.8 0 0 1 15.8 6.2v1.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Catálogo</span>
+  </a>
+  <a href="{% url 'cotizaciones' %}" class="nav-inferior__enlace{% if request.resolver_match.url_name == 'cotizaciones' or request.resolver_match.url_name == 'cotizacion_consulta' %} is-activo{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 8h11l-.8 9.2a1.5 1.5 0 0 1-1.5 1.3H8.8a1.5 1.5 0 0 1-1.5-1.3L6.5 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8V6.8A3 3 0 0 1 12 3.8 3 3 0 0 1 15 6.8V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Cotización</span>
+  </a>
+  <a href="{% if user.is_authenticated %}{% url 'mi_cuenta' %}{% else %}{% url 'ingresar' %}{% endif %}" class="nav-inferior__enlace{% if request.resolver_match.url_name == 'mi_cuenta' or request.resolver_match.url_name == 'ingresar' or request.resolver_match.url_name == 'registro' %} is-activo{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19.2c1.4-3.1 3.6-4.6 6.5-4.6s5.1 1.5 6.5 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Mi cuenta</span>
+  </a>
+</nav>
+{% endif %}

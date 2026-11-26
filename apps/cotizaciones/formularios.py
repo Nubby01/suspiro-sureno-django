@@ -6,7 +6,7 @@ from apps.cuentas.servicios import normalizar_correo, normalizar_telefono
 
 class SolicitudForm(forms.Form):
     nombre = forms.CharField(
-        label="Nombre",
+        label="Nombre completo",
         max_length=120,
         error_messages={"required": "Completa el nombre."},
     )
@@ -15,7 +15,7 @@ class SolicitudForm(forms.Form):
         error_messages={"required": "Completa el correo electrónico."},
     )
     telefono = forms.CharField(
-        label="Teléfono",
+        label="Teléfono / WhatsApp",
         max_length=20,
         error_messages={"required": "Completa el teléfono."},
     )
@@ -31,9 +31,9 @@ class SolicitudForm(forms.Form):
         for campo in self.fields.values():
             campo.widget.attrs["class"] = "entrada"
         self.fields["nombre"].widget.attrs["placeholder"] = "Ej.: Ana Soto"
-        self.fields["correo"].widget.attrs["placeholder"] = "Ej.: ana@correo.cl"
-        self.fields["telefono"].widget.attrs["placeholder"] = "Ej.: +56 9 1234 5678"
-        self.fields["observaciones"].widget.attrs["placeholder"] = "Indica detalles especiales de tu pedido"
+        self.fields["correo"].widget.attrs["placeholder"] = "nombre@correo.cl"
+        self.fields["telefono"].widget.attrs["placeholder"] = "+56 9 1234 5678"
+        self.fields["observaciones"].widget.attrs["placeholder"] = "Dedicatoria, fecha de entrega u otros detalles"
 
     def clean_nombre(self):
         return (self.cleaned_data.get("nombre") or "").strip()

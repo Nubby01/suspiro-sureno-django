@@ -1,0 +1,16 @@
+<span class="inv-estado inv-estado--{{ nivel }}">
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    {% if nivel == "normal" %}
+      <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>
+    {% elif nivel == "bajo" %}
+      <path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>
+    {% elif nivel == "critico" %}
+      <circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>
+    {% elif nivel == "agotado" %}
+      <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>
+    {% else %}
+      <circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>
+    {% endif %}
+  </svg>
+  {{ etiqueta }}
+</span>

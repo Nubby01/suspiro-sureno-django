@@ -1,0 +1,52 @@
+{% load interfaz %}
+<div class="variante-campos">
+  <div class="campo variante-campos__nombre">
+    <label for="{{ formulario.nombre.id_for_label }}">{{ formulario.nombre.label }}</label>
+    {{ formulario.nombre }}
+    {% if formulario.nombre.help_text %}<p class="ayuda">{{ formulario.nombre.help_text }}</p>{% endif %}
+    {% if formulario.nombre.errors %}<ul class="errorlist" role="alert">{% for error in formulario.nombre.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+
+  <div class="variante-campos__precios">
+    <div class="campo">
+      <label for="{{ formulario.precio.id_for_label }}">{{ formulario.precio.label }}</label>
+      {{ formulario.precio }}
+      {% if formulario.precio.help_text %}<p class="ayuda">{{ formulario.precio.help_text }}</p>{% endif %}
+      {% if formulario.precio.errors %}<ul class="errorlist" role="alert">{% for error in formulario.precio.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="campo">
+      <label for="{{ formulario.precio_mayorista.id_for_label }}">{{ formulario.precio_mayorista.label }}</label>
+      {{ formulario.precio_mayorista }}
+      {% if formulario.precio_mayorista.help_text %}<p class="ayuda">{{ formulario.precio_mayorista.help_text }}</p>{% endif %}
+      {% if formulario.precio_mayorista.errors %}<ul class="errorlist" role="alert">{% for error in formulario.precio_mayorista.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="campo campo--orden">
+      <label for="{{ formulario.orden.id_for_label }}">{{ formulario.orden.label }}</label>
+      {{ formulario.orden }}
+      {% if formulario.orden.help_text %}<p class="ayuda">{{ formulario.orden.help_text }}</p>{% endif %}
+      {% if formulario.orden.errors %}<ul class="errorlist" role="alert">{% for error in formulario.orden.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+
+  <div class="variante-opciones" role="group" aria-label="Opciones de la variante">
+    <label class="variante-opcion" for="{{ formulario.activa.id_for_label }}">
+      <span class="variante-opcion__texto">
+        <strong>{{ formulario.activa.label }}</strong>
+        <span>{{ formulario.activa.help_text }}</span>
+      </span>
+      {{ formulario.activa }}
+      <span class="variante-opcion__switch" aria-hidden="true"></span>
+    </label>
+    {% if formulario.activa.errors %}<ul class="errorlist" role="alert">{% for error in formulario.activa.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+
+    <label class="variante-opcion" for="{{ formulario.es_predeterminada.id_for_label }}">
+      <span class="variante-opcion__texto">
+        <strong>{{ formulario.es_predeterminada.label }}</strong>
+        <span>{{ formulario.es_predeterminada.help_text }}</span>
+      </span>
+      {{ formulario.es_predeterminada }}
+      <span class="variante-opcion__switch" aria-hidden="true"></span>
+    </label>
+    {% if formulario.es_predeterminada.errors %}<ul class="errorlist" role="alert">{% for error in formulario.es_predeterminada.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>

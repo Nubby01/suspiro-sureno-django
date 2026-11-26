@@ -1,72 +1,178 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-1">
+  <link rel="stylesheet" href="{% static 'css/pedidos-panel.css' %}?v=lista-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'pedidos_gestion' %}">Volver al listado</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'cotizacion_gestion' pedido.cotizacion.codigo %}">Ver cotización</a>
-  </p>
-  <dl class="ficha">
-    <div><dt>Estado</dt><dd><span class="estado estado--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></dd></div>
-    <div><dt>Fecha</dt><dd>{{ pedido.creada|date:"d-m-Y H:i" }}</dd></div>
-    <div><dt>Contacto</dt><dd>{{ pedido.nombre }} · {{ pedido.correo }} · {{ pedido.telefono }}</dd></div>
-    <div><dt>Total confirmado</dt><dd>{{ pedido.total_texto }}</dd></div>
-    <div><dt>Venta</dt><dd>{% if pedido.venta %}<span class="estado estado--entregado">{% if pedido.es_demostracion %}Venta de demostración{% else %}Venta realizada{% endif %}</span> · {{ pedido.venta.total_texto }}<br>{{ pedido.venta.fecha|date:"d-m-Y H:i" }}{% if pedido.venta.fecha_estimada %} · Fecha histórica estimada{% endif %}<p class="ayuda">Cobro reconocido al quedar Recibido o Entregado. No vuelve a sumarse al avanzar de estado. Cancelar no registra una devolución de dinero.{% if pedido.es_demostracion %} Este ejemplo no se suma a los indicadores comerciales.{% endif %}</p>{% else %}Sin venta registrada{% endif %}</dd></div>
-    <div><dt>Cotización</dt><dd>{{ pedido.cotizacion.codigo }}</dd></div>
-  </dl>
-  <h2>Productos</h2>
-  <div class="tabla-marco">
-    <table class="tabla-panel">
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th>Detalle</th>
-          <th>Cantidad</th>
-          <th>Precio</th>
-          <th>Importe</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for linea in pedido.lineas.all %}
-          <tr>
-            <td data-etiqueta="Producto">{{ linea.nombre_producto }}</td>
-            <td data-etiqueta="Detalle">{{ linea.detalle|default:"—" }}</td>
-            <td data-etiqueta="Cantidad">{{ linea.cantidad }}</td>
-            <td data-etiqueta="Precio">{{ linea.precio_texto }}</td>
-            <td data-etiqueta="Importe">{{ linea.importe_texto }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <h2>Historial</h2>
-  <ol class="linea-tiempo">
-    {% for evento in pedido.eventos.all %}
-      <li>
-        <span>{{ evento.creada|date:"d-m-Y H:i" }}</span>
-        <strong>{{ evento.etiqueta_estado }}</strong>
-        {% if evento.usuario %}<span>por {{ evento.usuario.get_username }}</span>{% endif %}
-        {% if evento.nota %}<p>{{ evento.nota }}</p>{% endif %}
-      </li>
-    {% endfor %}
-  </ol>
+<div class="ficha-detalle">
+  <header class="ficha-detalle__cabecera">
+    <div>
+      <p class="ficha-detalle__migas">
+        <a href="{% url 'pedidos_gestion' %}">Pedidos</a>
+        <span aria-hidden="true">›</span>
+        <span>Detalle de pedido</span>
+      </p>
+      <p class="ficha-detalle__kicker">Detalle de pedido</p>
+      <h1>{{ pedido.codigo }}</h1>
+      <p class="ficha-detalle__fecha">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+        {{ pedido.creada|date:"j M Y" }} · {{ pedido.creada|date:"H:i" }}
+      </p>
+    </div>
+    <div class="ficha-detalle__acciones">
+      <a class="ficha-detalle__accion" href="{% url 'cotizacion_gestion' pedido.cotizacion.codigo %}">Ver cotización</a>
+    </div>
+  </header>
+
+  <section class="ficha-card">
+    <div class="ficha-card__resumen-grid">
+      <div>
+        <span class="ficha-card__etiqueta">Total confirmado</span>
+        <strong class="ficha-card__monto">{{ pedido.total_texto }}</strong>
+        <span class="ficha-card__nota">Pesos chilenos · CLP</span>
+      </div>
+      <div class="ficha-card__estado-bloque">
+        <span class="ficha-card__etiqueta">Estado actual</span>
+        {% include "pedidos/_estado_badge.html" with estado=pedido.estado etiqueta=pedido.get_estado_display %}
+      </div>
+    </div>
+    {% if pedido.venta %}
+      <p class="ficha-card__aviso">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        Venta realizada · {{ pedido.venta.total_texto }} · {{ pedido.venta.fecha|date:"j M Y H:i" }}{% if pedido.venta.fecha_estimada %} · Fecha histórica estimada{% endif %}
+      </p>
+    {% else %}
+      <p class="ficha-card__aviso">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        Sin venta registrada todavía.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="ficha-card">
+    {% include "panel/_ficha_card_titulo.html" with icono="cliente" titulo="Información del cliente" %}
+    <div class="ficha-contacto">
+      <strong>{{ pedido.nombre }}</strong>
+      <p>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+        <a href="mailto:{{ pedido.correo }}">{{ pedido.correo }}</a>
+      </p>
+      <p>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/></svg>
+        <a href="tel:{{ pedido.telefono }}">{{ pedido.telefono }}</a>
+      </p>
+    </div>
+    <div class="ficha-datos ficha-datos--separado">
+      <div class="ficha-datos__fila">
+        <span>Cotización</span>
+        <strong><a href="{% url 'cotizacion_gestion' pedido.cotizacion.codigo %}">{{ pedido.cotizacion.codigo }}</a></strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="ficha-card">
+    <header class="ficha-card__titulo ficha-card__titulo--entre">
+      <span class="ficha-card__icono" aria-hidden="true">{% include "panel/_ficha_icono.html" with icono="caja" %}</span>
+      <h2>Productos</h2>
+      <span>{{ pedido.lineas.count }} producto{{ pedido.lineas.count|pluralize }}</span>
+    </header>
+    <div class="ficha-lineas">
+      <div class="ficha-lineas__cabeza" aria-hidden="true">
+        <span>Producto</span>
+        <span>Cant.</span>
+        <span>Precio unit.</span>
+        <span>Importe</span>
+      </div>
+      {% for linea in pedido.lineas.all %}
+        <div class="ficha-lineas__fila">
+          <div class="ficha-lineas__producto">
+            <strong>{{ linea.nombre_producto }}</strong>
+            <span>{% if linea.nombre_variante %}{{ linea.nombre_variante }}{% elif linea.detalle %}{{ linea.detalle }}{% else %}Sin presentación indicada{% endif %}{% if linea.detalle and linea.nombre_variante %} · {{ linea.detalle }}{% endif %}</span>
+          </div>
+          <span class="ficha-lineas__cant">{{ linea.cantidad }}</span>
+          <span class="ficha-lineas__precio">{{ linea.precio_texto }}</span>
+          <span class="ficha-lineas__importe">{{ linea.importe_texto }}</span>
+        </div>
+      {% empty %}
+        <p class="ficha-card__vacio">No hay productos en este pedido.</p>
+      {% endfor %}
+      <div class="ficha-lineas__total">
+        <span>Total confirmado</span>
+        <strong>{{ pedido.total_texto }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="ficha-card">
+    {% include "panel/_ficha_card_titulo.html" with icono="historial" titulo="Historial" %}
+    <ol class="ficha-historial">
+      {% for evento in pedido.eventos.all %}
+        <li class="ficha-historial__item">
+          <div class="ficha-historial__meta">
+            <span>{{ evento.creada|date:"j M Y · H:i" }}</span>
+            {% if evento.usuario %}<span>por {{ evento.usuario.get_username }}</span>{% endif %}
+          </div>
+          <strong>{{ evento.etiqueta_estado }}</strong>
+          {% if evento.nota %}<p>{{ evento.nota }}</p>{% endif %}
+        </li>
+      {% empty %}
+        <li class="ficha-card__vacio">Todavía no hay eventos registrados.</li>
+      {% endfor %}
+    </ol>
+  </section>
+
   {% if opciones %}
-    <h2>Registrar avance</h2>
-    <form class="panel-form formulario-amplio" method="post">
-      {% csrf_token %}
-      <div class="campo">
-        <label for="id_estado_pedido">Nuevo estado</label>
-        <select class="entrada" id="id_estado_pedido" name="estado">
-          {% for valor, etiqueta in opciones %}
-            <option value="{{ valor }}">{{ etiqueta }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="campo">
-        <label for="id_nota">Nota</label>
-        <textarea class="entrada" id="id_nota" name="nota" rows="3" maxlength="500"></textarea>
-        <p class="ayuda">Obligatoria si cancelas el pedido.</p>
-      </div>
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit">Registrar cambio</button>
-    </form>
+    <section class="ficha-card ficha-card--acciones">
+      {% include "panel/_ficha_card_titulo.html" with icono="gestion" titulo="Registrar avance" %}
+      {% if pedido.estado == "listo" %}
+        <p class="ficha-card__intro">Este pedido ya está Listo y la venta quedó reconocida. Solo puedes marcarlo como Entregado; no se puede cancelar.</p>
+      {% endif %}
+      <form class="ficha-gestion" method="post">
+        {% csrf_token %}
+        <div class="campo">
+          <label for="id_estado_pedido">Nuevo estado</label>
+          <select class="entrada" id="id_estado_pedido" name="estado">
+            {% for valor, etiqueta in opciones %}
+              <option value="{{ valor }}">{{ etiqueta }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="id_nota">Nota</label>
+          <textarea class="entrada" id="id_nota" name="nota" rows="3" maxlength="500"></textarea>
+          {% if pedido.estado == "listo" %}
+            <p class="ayuda">Opcional al marcar la entrega.</p>
+          {% else %}
+            <p class="ayuda">Obligatoria si cancelas el pedido.</p>
+          {% endif %}
+        </div>
+        <button
+          class="ui-boton ui-boton--guardar"
+          type="submit"
+          data-confirm-pedido="{{ pedido.codigo }}"
+        >Registrar cambio</button>
+      </form>
+    </section>
+  {% elif pedido.estado == "entregado" %}
+    <section class="ficha-card">
+      {% include "panel/_ficha_card_titulo.html" with icono="aviso" titulo="Estado cerrado" %}
+      <p class="ficha-card__vacio">Este pedido ya fue entregado. La venta quedó reconocida y no admite más cambios de estado.</p>
+    </section>
+  {% elif pedido.estado == "cancelado" %}
+    <section class="ficha-card">
+      {% include "panel/_ficha_card_titulo.html" with icono="aviso" titulo="Estado cerrado" %}
+      <p class="ficha-card__vacio">Este pedido está cancelado y no admite más cambios de estado.</p>
+    </section>
   {% endif %}
+
+  <p class="ficha-detalle__volver">
+    <a href="{% url 'pedidos_gestion' %}">← Volver a pedidos</a>
+  </p>
+</div>
 {% endblock %}

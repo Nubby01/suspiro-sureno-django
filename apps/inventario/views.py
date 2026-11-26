@@ -1,7 +1,7 @@
 import secrets
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import transaction
 from django.db.models import F, Sum
 from django.core.paginator import Paginator
@@ -18,13 +18,19 @@ from apps.panel.navegacion import contexto_panel
 from apps.pedidos.models import EventoPedido, Pedido
 from apps.pedidos.servicios import cambiar_estado
 
-from apps.panel.demostracion import filtro_demo, criterio_demo
+from apps.panel.demostracion import filtro_demo
 
 from .formularios import AjusteForm, EntradaForm, InsumoForm, RecetaForm, ConsumosFiltroForm
 from .models import Abastecimiento, ConsumoPedido, Insumo, MovimientoInventario, Receta, RecetaIngrediente
-from .servicios import agregar_ingrediente, guardar_insumo, quitar_ingrediente, registrar_movimiento
+from .servicios import (
+    agregar_ingrediente,
+    guardar_insumo,
+    quitar_ingrediente,
+    registrar_movimiento,
+    revisar_disponibilidad_preparacion,
+)
 
-TEXTO_PRODUCCION = "Consulta los pedidos pendientes y organiza su preparación."
+TEXTO_PRODUCCION = "Organiza y supervisa el trabajo del taller."
 
 REGLA_PROVISIONAL = (
     "Descuento de insumos: ni la cotización ni la creación del pedido "
@@ -39,6 +45,12 @@ AVANCES = {
     Pedido.Estado.EN_PREPARACION: {Pedido.Estado.LISTO},
     Pedido.Estado.LISTO: {Pedido.Estado.ENTREGADO},
 }
+
+COLUMNAS_PRODUCCION = (
+    (Pedido.Estado.RECIBIDO, "Por preparar", "preparar"),
+    (Pedido.Estado.EN_PREPARACION, "En preparación", "preparacion"),
+    (Pedido.Estado.LISTO, "Listos", "listos"),
+)
 
 
 def _panel(clave, titulo, introduccion):
@@ -60,26 +72,51 @@ class ListaInsumosView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
-        texto = (request.GET.get("q") or "").strip()
+        from django.db.models import Count, Q
+
+        texto = " ".join((request.GET.get("q") or "").split())[:120]
         aviso = (request.GET.get("aviso") or "").strip()
-        consulta = filtro_demo(Insumo.objects.all(), request)
+        if aviso not in ("", "bajo", "agotado", "critico"):
+            aviso = ""
+        base = filtro_demo(Insumo.objects.all(), request)
+        totales = base.aggregate(
+            registrados=Count("id"),
+            bajos=Count("id", filter=Q(activo=True, existencia__gt=0, existencia__lte=F("stock_minimo"))),
+            agotados=Count("id", filter=Q(activo=True, existencia=0)),
+            alerta_minimo=Count("id", filter=Q(activo=True, existencia__lte=F("stock_minimo"))),
+        )
+        consulta = base
         if texto:
             consulta = consulta.filter(nombre__icontains=texto)
-        reales = Insumo.objects.exclude(criterio_demo("nombre"))
         if aviso == "bajo":
-            consulta = consulta.filter(activo=True, existencia__lte=F("stock_minimo")).exclude(
-                nombre__startswith="DEMO · "
-            )
+            consulta = consulta.filter(activo=True, existencia__lte=F("stock_minimo"))
+        elif aviso == "agotado":
+            consulta = consulta.filter(activo=True, existencia=0)
+        elif aviso == "critico":
+            consulta = consulta.filter(activo=True, stock_critico__isnull=False, existencia__lte=F("stock_critico"), existencia__gt=0)
         return render(
             request,
             "inventario/insumos.html",
             {
-                "panel": _panel("gestion", "Inventario", "Consulta las existencias y registra los movimientos."),
+                "panel": _panel(
+                    "gestion",
+                    "Inventario",
+                    "Controla las existencias y el abastecimiento de insumos.",
+                ),
                 "cuenta": request.user,
                 "insumos": consulta,
                 "busqueda": texto,
                 "aviso": aviso,
-                "bajos": reales.filter(activo=True, existencia__lte=F("stock_minimo")).count(),
+                "bajos": totales["alerta_minimo"] or 0,
+                "resumen": {
+                    "registrados": totales["registrados"] or 0,
+                    "bajos": totales["bajos"] or 0,
+                    "agotados": totales["agotados"] or 0,
+                },
+                "mostrando": consulta.count(),
+                "total_registros": totales["registrados"] or 0,
+                "hay_filtros": bool(texto or aviso),
+                "pestana_inventario": "existencias",
             },
         )
 
@@ -114,10 +151,15 @@ class InsumoNuevoView(RequiereRolMixin, View):
             request,
             "inventario/insumo_formulario.html",
             {
-                "panel": _panel("gestion", "Nuevo insumo", "La existencia inicial es cero. El stock entra por un movimiento."),
+                "panel": _panel(
+                    "gestion",
+                    "Nuevo insumo",
+                    "La existencia inicial es cero. El stock entra por un movimiento.",
+                ),
                 "cuenta": request.user,
                 "formulario": formulario,
                 "envio": "Crear insumo",
+                "modo_edicion": False,
             },
         )
 
@@ -127,18 +169,27 @@ class InsumoEditarView(RequiereRolMixin, View):
 
     def get(self, request, insumo_id):
         insumo = get_object_or_404(Insumo, pk=insumo_id)
-        return self._render(request, insumo, InsumoForm(initial=_inicial(insumo)))
+        return self._render(
+            request,
+            insumo,
+            InsumoForm(initial=_inicial(insumo), edicion=True, unidad_corta=insumo.unidad_corta),
+        )
 
     def post(self, request, insumo_id):
         insumo = get_object_or_404(Insumo, pk=insumo_id)
-        formulario = InsumoForm(request.POST)
+        formulario = InsumoForm(
+            request.POST,
+            initial=_inicial(insumo),
+            edicion=True,
+            unidad_corta=insumo.unidad_corta,
+        )
         if not formulario.is_valid():
             return self._render(request, insumo, formulario)
         try:
             guardar_insumo(
                 insumo=insumo,
                 nombre=formulario.cleaned_data["nombre"],
-                unidad=formulario.cleaned_data["unidad"],
+                unidad=insumo.unidad,
                 stock_minimo=formulario.cleaned_data["stock_minimo"],
                 stock_critico=formulario.cleaned_data.get("stock_critico"),
                 activo=formulario.cleaned_data["activo"],
@@ -154,22 +205,74 @@ class InsumoEditarView(RequiereRolMixin, View):
             request,
             "inventario/insumo_formulario.html",
             {
-                "panel": _panel("gestion", insumo.nombre, f"Existencia actual: {insumo.existencia} {insumo.get_unidad_display()}."),
+                "panel": _panel(
+                    "gestion",
+                    insumo.nombre,
+                    "Administra la información y los niveles de stock.",
+                ),
                 "cuenta": request.user,
                 "formulario": formulario,
                 "envio": "Guardar cambios",
                 "insumo": insumo,
+                "modo_edicion": True,
+                "disponibilidad": _disponibilidad(insumo),
             },
         )
 
 
 def _inicial(insumo):
+    critico = ""
+    if insumo.stock_critico is not None:
+        critico = f"{insumo.stock_critico:f}".rstrip("0").rstrip(".") or "0"
     return {
         "nombre": insumo.nombre,
         "unidad": insumo.unidad,
         "stock_minimo": f"{insumo.stock_minimo:f}".rstrip("0").rstrip(".") or "0",
-        "stock_critico": insumo.stock_critico,
+        "stock_critico": critico,
         "activo": insumo.activo,
+    }
+
+
+def _disponibilidad(insumo):
+    from decimal import Decimal
+
+    existencia = insumo.existencia
+    minimo = insumo.stock_minimo
+    critico = insumo.stock_critico
+    tope = max(existencia, minimo * Decimal("1.15"), (critico or Decimal("0")) * 2, Decimal("1"))
+
+    def pct(valor):
+        return float(min(Decimal("100"), max(Decimal("0"), (valor / tope) * Decimal("100"))))
+
+    pct_critico = pct(critico) if critico is not None else 0
+    pct_minimo = pct(minimo)
+    pct_existencia = pct(existencia)
+    if critico is not None:
+        degradado = (
+            f"linear-gradient(to right, #fde4e1 0%, #fde4e1 {pct_critico:.2f}%, "
+            f"#fff3cd {pct_critico:.2f}%, #fff3cd {pct_minimo:.2f}%, "
+            f"#e2f0d9 {pct_minimo:.2f}%, #e2f0d9 100%)"
+        )
+    else:
+        degradado = (
+            f"linear-gradient(to right, #fff3cd 0%, #fff3cd {pct_minimo:.2f}%, "
+            f"#e2f0d9 {pct_minimo:.2f}%, #e2f0d9 100%)"
+        )
+    mensajes = {
+        "normal": "Existencias suficientes",
+        "bajo": "Se recomienda abastecer",
+        "critico": "Requiere atención prioritaria",
+        "agotado": "Sin existencias disponibles",
+        "inactivo": "Este insumo está inactivo",
+    }
+    return {
+        "pct_critico": pct_critico,
+        "pct_minimo": pct_minimo,
+        "pct_existencia": pct_existencia,
+        "tiene_critico": critico is not None,
+        "critico_texto": insumo._cantidad_texto(critico) if critico is not None else "Sin definir",
+        "degradado": degradado,
+        "mensaje": mensajes[insumo.nivel_stock],
     }
 
 
@@ -230,7 +333,20 @@ class EntradaView(_MovimientoView):
     tipo = MovimientoInventario.Tipo.ENTRADA
     sesion = "clave_entrada"
     plantilla_titulo = "Entrada de stock"
-    plantilla_intro = "Registra una entrada con datos de compra y lote solo cuando se conozcan. La cantidad usa la unidad del insumo."
+    plantilla_intro = "Registra el ingreso de insumos a tu inventario."
+    plantilla = "inventario/entrada_formulario.html"
+
+    def _render(self, request, formulario):
+        return render(
+            request,
+            self.plantilla,
+            {
+                "panel": _panel("gestion", self.plantilla_titulo, self.plantilla_intro),
+                "cuenta": request.user,
+                "formulario": formulario,
+            },
+        )
+
 
 
 class AjusteView(_MovimientoView):
@@ -252,6 +368,7 @@ class MovimientosView(RequiereRolMixin, View):
                 "panel": _panel("gestion", "Movimientos", "Cada entrada, ajuste y consumo queda registrado."),
                 "cuenta": request.user,
                 "movimientos": MovimientoInventario.objects.select_related("insumo", "usuario", "pedido"),
+                "pestana_inventario": "movimientos",
             },
         )
 
@@ -265,8 +382,6 @@ class ReporteConsumosView(RequiereRolMixin, View):
         resumen = []
         if formulario.is_valid():
             datos = formulario.cleaned_data
-            if not datos["incluir_demo"]:
-                consulta = consulta.exclude(criterio_demo("pedido__cotizacion__observaciones"))
             if datos["fecha_inicial"]:
                 inicio = timezone.make_aware(datetime.combine(datos["fecha_inicial"], time.min))
                 consulta = consulta.filter(creada__gte=inicio)
@@ -292,6 +407,7 @@ class ReporteConsumosView(RequiereRolMixin, View):
             "panel": _panel("gestion", "Insumos utilizados", "Consumos reales de producción por período, insumo y pedido."),
             "cuenta": request.user, "formulario": formulario, "resumen_consumos": resumen,
             "pagina": pagina, "filtros_url": parametros.urlencode(),
+            "pestana_inventario": "consumos",
         })
 
 
@@ -312,6 +428,7 @@ class RecetasView(RequiereRolMixin, View):
                 "cuenta": request.user,
                 "productos": productos,
                 "slug_rollitos": "rollitos-de-sabores",
+                "pestana_inventario": "recetas",
             },
         )
 
@@ -429,28 +546,54 @@ class _ProduccionLista(RequiereRolMixin, View):
 
     def get(self, request):
         estado = (request.GET.get("estado") or "").strip()
+        vista = (request.GET.get("vista") or "tablero").strip()
+        if vista not in {"tablero", "listado"}:
+            vista = "tablero"
         consulta = Pedido.objects.filter(
             estado__in=(Pedido.Estado.RECIBIDO, Pedido.Estado.EN_PREPARACION, Pedido.Estado.LISTO)
-        ).prefetch_related("lineas")
+        ).select_related("responsable").prefetch_related("lineas")
         consulta = filtro_demo(consulta, request, "cotizacion__observaciones")
         if request.user.rol == Usuario.Rol.AYUDANTE and not request.user.is_superuser:
             consulta = consulta.filter(responsable=request.user)
-        if estado in AVANCES or estado in {Pedido.Estado.EN_PREPARACION, Pedido.Estado.LISTO, Pedido.Estado.RECIBIDO}:
-            if estado in Pedido.Estado.values:
-                consulta = consulta.filter(estado=estado)
+        pedidos = list(consulta.order_by("creada", "id"))
+        for pedido in pedidos:
+            lineas = list(pedido.lineas.all())
+            pedido.linea_principal = lineas[0] if lineas else None
+            pedido.unidades = sum((linea.cantidad for linea in lineas), 0)
+            pedido.productos_extra = max(0, len(lineas) - 1)
+        columnas = []
+        for valor, etiqueta, tono in COLUMNAS_PRODUCCION:
+            items = [pedido for pedido in pedidos if pedido.estado == valor]
+            columnas.append({
+                "valor": valor,
+                "etiqueta": etiqueta,
+                "tono": tono,
+                "pedidos": items,
+                "count": len(items),
+            })
+        filtrados = pedidos
+        if estado in {Pedido.Estado.RECIBIDO, Pedido.Estado.EN_PREPARACION, Pedido.Estado.LISTO}:
+            filtrados = [pedido for pedido in pedidos if pedido.estado == estado]
         return render(
             request,
             "inventario/produccion_lista.html",
             {
-                "panel": _panel(self.panel_clave, "Trabajo asignado" if request.resolver_match.url_name == "trabajo_asignado" else "Producción", TEXTO_PRODUCCION),
+                "panel": _panel(
+                    self.panel_clave,
+                    "Trabajo asignado" if request.resolver_match.url_name == "trabajo_asignado" else "Producción",
+                    TEXTO_PRODUCCION,
+                ),
                 "regla": REGLA_PROVISIONAL,
                 "cuenta": request.user,
-                "pedidos": consulta,
+                "pedidos": filtrados,
+                "columnas": columnas,
+                "conteos": {col["valor"]: col["count"] for col in columnas},
                 "estado": estado,
+                "vista": vista,
                 "estados": [
-                    (Pedido.Estado.RECIBIDO, "Recibido"),
+                    (Pedido.Estado.RECIBIDO, "Por preparar"),
                     (Pedido.Estado.EN_PREPARACION, "En preparación"),
-                    (Pedido.Estado.LISTO, "Listo"),
+                    (Pedido.Estado.LISTO, "Listos"),
                 ],
                 "ruta_detalle": self.ruta_detalle,
             },
@@ -523,6 +666,60 @@ class _ProduccionDetalle(RequiereRolMixin, View):
             for valor, etiqueta in Pedido.Estado.choices
             if valor in AVANCES.get(pedido.estado, set())
         ]
+        siguiente = None
+        if pedido.estado == Pedido.Estado.RECIBIDO:
+            siguiente = {
+                "valor": Pedido.Estado.EN_PREPARACION,
+                "etiqueta": "En preparación",
+                "accion": "Iniciar preparación",
+                "titulo": "Pedido recibido",
+                "detalle": "Pendiente de iniciar su elaboración.",
+            }
+        elif pedido.estado == Pedido.Estado.EN_PREPARACION:
+            siguiente = {
+                "valor": Pedido.Estado.LISTO,
+                "etiqueta": "En preparación",
+                "accion": "Marcar como listo",
+                "titulo": "Pedido en elaboración",
+                "detalle": "La elaboración del pedido está en curso.",
+            }
+        elif pedido.estado == Pedido.Estado.LISTO:
+            siguiente = {
+                "valor": None,
+                "etiqueta": "Listo",
+                "accion": "Ver pedido",
+                "titulo": "Preparación finalizada",
+                "detalle": "Pedido listo para entregar.",
+            }
+        orden = {
+            Pedido.Estado.RECIBIDO: 1,
+            Pedido.Estado.EN_PREPARACION: 2,
+            Pedido.Estado.LISTO: 3,
+            Pedido.Estado.ENTREGADO: 3,
+        }
+        actual = orden.get(pedido.estado, 0)
+        pasos = []
+        for numero, (clave, etiqueta) in enumerate(
+            (
+                (Pedido.Estado.RECIBIDO, "Recibido"),
+                (Pedido.Estado.EN_PREPARACION, "En preparación"),
+                (Pedido.Estado.LISTO, "Listo"),
+            ),
+            start=1,
+        ):
+            pasos.append({
+                "clave": clave,
+                "etiqueta": etiqueta,
+                "numero": numero,
+                "hecho": numero < actual or (pedido.estado == Pedido.Estado.ENTREGADO and numero <= 3),
+                "activo": numero == actual and pedido.estado != Pedido.Estado.ENTREGADO,
+            })
+
+        consumo = ConsumoPedido.objects.filter(pedido=pedido).first()
+        disponibilidad = None
+        if pedido.estado == Pedido.Estado.RECIBIDO and not consumo:
+            disponibilidad = revisar_disponibilidad_preparacion(pedido=pedido)
+
         return render(
             request,
             "inventario/produccion_detalle.html",
@@ -532,10 +729,16 @@ class _ProduccionDetalle(RequiereRolMixin, View):
                 "cuenta": request.user,
                 "pedido": pedido,
                 "opciones": opciones,
+                "siguiente": siguiente,
+                "pasos": pasos,
+                "disponibilidad": disponibilidad,
                 "ayudantes": Usuario.objects.filter(rol=Usuario.Rol.AYUDANTE, is_active=True).order_by("first_name", "username"),
-                "consumo": ConsumoPedido.objects.filter(pedido=pedido).first(),
+                "consumo": consumo,
                 "insumos_descontados": [
-                    {"movimiento": movimiento, "cantidad": -movimiento.cantidad}
+                    {
+                        "movimiento": movimiento,
+                        "cantidad_texto": movimiento.insumo._cantidad_texto(abs(movimiento.cantidad)),
+                    }
                     for movimiento in pedido.movimientos_inventario.filter(
                         tipo=MovimientoInventario.Tipo.CONSUMO,
                     ).select_related("insumo").order_by("creada", "pk")
@@ -574,16 +777,91 @@ class ProduccionTrabajoDetalleView(_ProduccionDetalle):
 
 class FichaInsumoView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
+    dias_proximo_vencer = 30
 
     def get(self, request, insumo_id):
-        from django.utils import timezone
+        from decimal import Decimal
+
         insumo = get_object_or_404(Insumo, pk=insumo_id)
-        lotes = Abastecimiento.objects.filter(movimiento__insumo=insumo).select_related("movimiento", "movimiento__usuario")
-        saldo = lotes.aggregate(total=Sum("saldo"))["total"] or 0
-        proximo = lotes.filter(saldo__gt=0, caducidad__isnull=False).order_by("caducidad").first()
+        hoy = timezone.localdate()
+        lotes_qs = (
+            Abastecimiento.objects.filter(movimiento__insumo=insumo)
+            .select_related("movimiento", "movimiento__usuario")
+        )
+        saldo = lotes_qs.aggregate(total=Sum("saldo"))["total"] or Decimal("0")
+        sin_lote = max(Decimal("0"), insumo.existencia - saldo)
+        existencia = insumo.existencia or Decimal("0")
+        pct_con_lote = float((saldo * 100 / existencia).quantize(Decimal("0.1"))) if existencia else 0
+        pct_sin_lote = max(0.0, 100.0 - pct_con_lote) if existencia else 0
+        proximo = lotes_qs.filter(saldo__gt=0, caducidad__isnull=False).order_by("caducidad").first()
+        critico = insumo.stock_critico
+        ultima_compra = lotes_qs.filter(es_compra=True).first()
+        limite_proximo = hoy + timedelta(days=self.dias_proximo_vencer)
+
+        lotes_info = []
+        for lote in lotes_qs:
+            inicial = lote.cantidad_inicial or Decimal("0")
+            restante = lote.saldo or Decimal("0")
+            diferencia = max(Decimal("0"), inicial - restante)
+            pct_saldo = int(round(float(restante * 100 / inicial))) if inicial else 0
+            if restante <= 0:
+                estado, etiqueta = "sin_saldo", "Sin saldo"
+            elif lote.caducidad is None:
+                estado, etiqueta = "sin_fecha", "Sin fecha registrada"
+            elif lote.caducidad < hoy:
+                estado, etiqueta = "vencido", "Vencido"
+            elif lote.caducidad <= limite_proximo:
+                estado, etiqueta = "proximo", "Próximo a vencer"
+            else:
+                estado, etiqueta = "vigente", "Vigente"
+            lotes_info.append({
+                "lote": lote,
+                "codigo": lote.lote or "Sin referencia",
+                "proveedor": lote.proveedor or "Sin proveedor",
+                "inicial_texto": insumo._cantidad_texto(inicial),
+                "saldo_texto": insumo._cantidad_texto(restante),
+                "diferencia_texto": insumo._cantidad_texto(diferencia),
+                "pct_saldo": pct_saldo,
+                "estado": estado,
+                "etiqueta": etiqueta,
+                "ingreso": lote.movimiento.creada,
+                "es_compra": lote.es_compra,
+                "precio": lote.precio_compra,
+                "motivo": lote.movimiento.motivo,
+                "observaciones": lote.observaciones,
+                "referencia": (
+                    f"{lote.get_tipo_referencia_display()} · {lote.referencia_compra}"
+                    if lote.referencia_compra else None
+                ),
+                "responsable": (
+                    (lote.movimiento.usuario.get_full_name() or lote.movimiento.usuario.username)
+                    if lote.movimiento.usuario_id else "No registrado"
+                ),
+            })
+
+        existencia_texto = insumo.existencia_texto
+        existencia_cifra = existencia_texto.rsplit(" ", 1)[0]
         return render(request, "inventario/ficha.html", {
-            "panel": _panel("gestion", insumo.nombre, "Existencias y trazabilidad del abastecimiento."), "cuenta": request.user,
-            "insumo": insumo, "ultima_compra": lotes.filter(es_compra=True).first(), "proximo": proximo,
-            "sin_lote": max(0, insumo.existencia - saldo), "hoy": timezone.localdate(),
-            "entradas": insumo.movimientos.filter(tipo=MovimientoInventario.Tipo.ENTRADA).select_related("usuario", "abastecimiento").order_by("-creada"),
+            "panel": _panel("gestion", insumo.nombre, "Existencias y abastecimientos."),
+            "cuenta": request.user,
+            "insumo": insumo,
+            "existencia_cifra": existencia_cifra,
+            "ultima_compra": ultima_compra,
+            "ultima_compra_texto": (
+                insumo._cantidad_texto(ultima_compra.cantidad_inicial) if ultima_compra else None
+            ),
+            "proximo": proximo,
+            "proximo_saldo_texto": (
+                insumo._cantidad_texto(proximo.saldo) if proximo else None
+            ),
+            "con_lote": saldo,
+            "con_lote_texto": insumo._cantidad_texto(saldo),
+            "sin_lote": sin_lote,
+            "sin_lote_texto": insumo._cantidad_texto(sin_lote),
+            "critico_texto": insumo._cantidad_texto(critico) if critico is not None else "Sin definir",
+            "pct_con_lote": pct_con_lote,
+            "pct_sin_lote": pct_sin_lote,
+            "hoy": hoy,
+            "lotes_info": lotes_info,
+            "lotes_count": len(lotes_info),
         })

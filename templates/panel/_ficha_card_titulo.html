@@ -1,0 +1,7 @@
+<header class="ficha-card__titulo{% if entre %} ficha-card__titulo--entre{% endif %}">
+  {% if icono %}
+    <span class="ficha-card__icono" aria-hidden="true">{% include "panel/_ficha_icono.html" with icono=icono %}</span>
+  {% endif %}
+  <h2>{{ titulo }}</h2>
+  {% if meta %}<span>{{ meta }}</span>{% endif %}
+</header>

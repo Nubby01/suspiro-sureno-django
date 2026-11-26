@@ -1,66 +1,128 @@
 {% extends "panel/indice.html" %}
 {% load interfaz %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=variantes-layout-2">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_editar' producto.id %}">Volver al producto</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_galeria' producto.id %}">Galería</a>
-  </p>
+<div class="producto-editar">
+  <header class="producto-editar__cabecera">
+    <div class="producto-editar__titulos">
+      <p class="producto-editar__migas">
+        <a href="{% url 'catalogo_interno' %}">Catálogo</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'catalogo_editar' producto.id %}">{{ producto.nombre }}</a>
+      </p>
+      <h1>Variantes y precios</h1>
+      <p class="producto-editar__intro">Administra las presentaciones y sus precios.</p>
+    </div>
+    <a class="ui-boton ui-boton--principal" href="#nueva-variante">+ Nueva variante</a>
+  </header>
 
-  <form class="panel-form formulario-amplio panel-form--ancho" method="post" novalidate>
-    {% csrf_token %}
-    {{ formset.management_form }}
-    {% if formset.non_form_errors %}
-      <div class="mensaje-error" role="alert">{{ formset.non_form_errors }}</div>
-    {% endif %}
-    {% for variante in formset %}
-      <fieldset class="variante-editor">
-        <legend>Variante {{ forloop.counter }}</legend>
-        {% if variante.non_field_errors or variante.id.errors %}
-          <div class="mensaje-error" role="alert">{{ variante.non_field_errors }}{{ variante.id.errors }}</div>
-        {% endif %}
-        {{ variante.id }}
-        {% for campo in variante %}
-          {% if campo.name != "id" %}
-            <div class="campo {% if campo.widget_type == 'checkbox' %}campo--casilla{% endif %}">
-              <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-              {{ campo|campo_ui }}
-              {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-              {% if campo.errors %}
-                <ul class="errorlist" role="alert">
-                  {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
-                </ul>
-              {% endif %}
-            </div>
-          {% endif %}
-        {% endfor %}
-      </fieldset>
-    {% empty %}
-      <p>Este producto todavía no tiene variantes.</p>
-    {% endfor %}
-    {% if formset.forms %}
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="guardar">Guardar variantes</button>
-    {% endif %}
-  </form>
+  {% include "panel/_catalogo_pestanas.html" %}
 
-  <form class="panel-form formulario-amplio" method="post" novalidate>
-    {% csrf_token %}
-    <h2>Agregar variante</h2>
-    {% if nueva.non_field_errors %}
-      <div class="mensaje-error" role="alert">{{ nueva.non_field_errors }}</div>
-    {% endif %}
-    {% for campo in nueva %}
-      <div class="campo {% if campo.widget_type == 'checkbox' %}campo--casilla{% endif %}">
-        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo|campo_ui }}
-        {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-        {% if campo.errors %}
-          <ul class="errorlist" role="alert">
-            {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
-          </ul>
-        {% endif %}
+  <section class="producto-editar__tarjeta">
+    <div class="producto-editar__tarjeta-cabecera">
+      <h2>Variantes registradas</h2>
+      <span class="producto-editar__conteo">{{ formset.forms|length }} variante{{ formset.forms|length|pluralize }}</span>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}
+        <div class="mensaje-error" role="alert">{{ formset.non_form_errors }}</div>
+      {% endif %}
+
+      {% if formset.forms %}
+        <div class="variantes-tabla">
+          <div class="variantes-tabla__cabeza" aria-hidden="true">
+            <span class="variantes-tabla__col variantes-tabla__col--nombre">Presentación</span>
+            <span class="variantes-tabla__col variantes-tabla__col--precio">Minorista</span>
+            <span class="variantes-tabla__col variantes-tabla__col--precio">Mayorista</span>
+            <span class="variantes-tabla__col variantes-tabla__col--estado">Estado</span>
+            <span class="variantes-tabla__col variantes-tabla__col--accion">Acción</span>
+          </div>
+          {% for variante in formset %}
+            <article class="variantes-tabla__fila" id="variante-{{ forloop.counter }}">
+              {{ variante.id }}
+              <div class="variantes-tabla__col variantes-tabla__col--nombre">
+                <strong>{% if variante.nombre.value %}{{ variante.nombre.value }}{% else %}Presentación principal{% endif %}</strong>
+                {% if variante.es_predeterminada.value %}<span class="variantes-tabla__meta">Predeterminada</span>{% endif %}
+              </div>
+              <div class="variantes-tabla__col variantes-tabla__col--precio">
+                {% if variante.precio.value == "" or variante.precio.value == None %}Consultar precio{% else %}${{ variante.precio.value }}{% endif %}
+              </div>
+              <div class="variantes-tabla__col variantes-tabla__col--precio">
+                {% if variante.precio_mayorista.value == "" or variante.precio_mayorista.value == None %}<span class="is-vacio">Sin definir</span>{% else %}${{ variante.precio_mayorista.value }}{% endif %}
+              </div>
+              <div class="variantes-tabla__col variantes-tabla__col--estado">
+                {% if variante.activa.value %}
+                  <span class="catalogo-estado catalogo-estado--activo">Activa</span>
+                {% else %}
+                  <span class="catalogo-estado catalogo-estado--inactivo">Inactiva</span>
+                {% endif %}
+              </div>
+              <div class="variantes-tabla__col variantes-tabla__col--accion">
+                <button class="ui-boton-icono" type="button" data-variante-editar aria-expanded="false" aria-controls="editar-variante-{{ forloop.counter }}" title="Editar variante">
+                  <span class="visually-hidden">Editar variante</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>
+                </button>
+              </div>
+              <div class="variantes-tabla__editor" id="editar-variante-{{ forloop.counter }}" hidden>
+                {% if variante.non_field_errors or variante.id.errors %}
+                  <div class="mensaje-error" role="alert">{{ variante.non_field_errors }}{{ variante.id.errors }}</div>
+                {% endif %}
+                {% include "panel/_variante_campos.html" with formulario=variante %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        <p class="producto-editar__nota">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          El precio mayorista es de uso interno. No se aplica automáticamente según la cantidad comprada.
+        </p>
+        <div class="producto-editar__pie">
+          <button class="ui-boton ui-boton--principal" type="submit" name="accion" value="guardar">Guardar cambios</button>
+        </div>
+      {% else %}
+        <p class="producto-editar__vacio">Este producto todavía no tiene variantes.</p>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="producto-editar__tarjeta" id="nueva-variante">
+    <h2>Nueva variante</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if nueva.non_field_errors %}
+        <div class="mensaje-error" role="alert">{{ nueva.non_field_errors }}</div>
+      {% endif %}
+      {% include "panel/_variante_campos.html" with formulario=nueva %}
+      <div class="producto-editar__pie">
+        <button class="ui-boton ui-boton--principal" type="submit" name="accion" value="agregar">+ Agregar variante</button>
       </div>
-    {% endfor %}
-    <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="agregar">Agregar variante</button>
-  </form>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script>
+  document.querySelectorAll("[data-variante-editar]").forEach(function (boton) {
+    boton.addEventListener("click", function () {
+      var panel = document.getElementById(boton.getAttribute("aria-controls"));
+      if (!panel) return;
+      var abierto = !panel.hidden;
+      panel.hidden = abierto;
+      boton.setAttribute("aria-expanded", abierto ? "false" : "true");
+    });
+  });
+  </script>
 {% endblock %}

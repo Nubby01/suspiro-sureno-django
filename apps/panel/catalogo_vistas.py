@@ -3,11 +3,13 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView
 
 from apps.catalogo.consultas import formato_clp
 from apps.catalogo.edicion import (
+    actualizar_producto,
     agregar_a_galeria,
     agregar_variante_panel,
     guardar_orden_galeria,
@@ -92,6 +94,7 @@ class ProductoNuevoView(RequiereRolMixin, FormView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
+        form = contexto["form"]
         contexto["panel"] = _panel(
             "Nuevo producto",
             "El producto queda con una variante predeterminada. El precio vacío se muestra como «Consultar precio».",
@@ -99,6 +102,8 @@ class ProductoNuevoView(RequiereRolMixin, FormView):
         contexto["cuenta"] = self.request.user
         contexto["enviar"] = "Crear producto"
         contexto["producto"] = None
+        contexto["foto"] = fotografia_publica("", "")
+        contexto["opciones_fotografia"] = list(form.fields["referencia_imagen"].choices)
         return contexto
 
     def form_valid(self, form):
@@ -134,11 +139,28 @@ class ProductoEditarView(RequiereRolMixin, FormView):
             "Puedes cambiar el nombre, la descripción, la categoría, la fotografía y el estado. El registro no se elimina.",
         )
         contexto["cuenta"] = self.request.user
-        contexto["enviar"] = "Guardar producto"
+        contexto["enviar"] = "Guardar cambios"
         contexto["producto"] = producto
         contexto["precio_texto"] = _precio_visible(producto)
         contexto["foto"] = fotografia_publica(producto.referencia_imagen, producto.nombre)
+        contexto["opciones_fotografia"] = list(contexto["form"].fields["referencia_imagen"].choices)
+        contexto["pestana_catalogo"] = "informacion"
         contexto.update(recetas_del_producto(producto))
+        variantes = contexto.get("variantes_receta") or []
+        pendiente = any(not fila.get("configurada") for fila in variantes) or not variantes
+        if contexto.get("receta_compuesta_pendiente"):
+            pendiente = True
+        contexto["receta_pendiente"] = pendiente
+        primera = next((fila for fila in variantes if not fila.get("configurada")), None)
+        if contexto.get("receta_compuesta_pendiente"):
+            contexto["url_receta_rapida"] = ""
+        elif primera and primera.get("variante"):
+            contexto["url_receta_rapida"] = (
+                reverse("inventario_receta_nueva")
+                + f"?producto={producto.pk}&variante={primera['variante'].pk}"
+            )
+        else:
+            contexto["url_receta_rapida"] = reverse("inventario_receta_nueva") + f"?producto={producto.pk}"
         return contexto
 
     def form_valid(self, form):
@@ -229,6 +251,7 @@ class VariantesGestionView(RequiereRolMixin, View):
                 "producto": producto,
                 "formset": formset,
                 "nueva": nueva,
+                "pestana_catalogo": "variantes",
             },
         )
 
@@ -249,7 +272,9 @@ class GaleriaGestionView(RequiereRolMixin, View):
         formulario = GaleriaAgregarForm(producto, prefix="sabor")
         try:
             if accion == "agregar":
-                formulario = GaleriaAgregarForm(producto, request.POST, prefix="sabor")
+                formulario = GaleriaAgregarForm(
+                    producto, request.POST, request.FILES, prefix="sabor"
+                )
                 if not formulario.is_valid():
                     return self._render(request, producto, formulario)
                 agregar_a_galeria(
@@ -277,6 +302,7 @@ class GaleriaGestionView(RequiereRolMixin, View):
         return redirect("catalogo_galeria", producto_id=producto.pk)
 
     def _render(self, request, producto, formulario):
+        referencia = formulario["referencia_imagen"].value() or ""
         return render(
             request,
             "panel/catalogo_galeria.html",
@@ -289,8 +315,75 @@ class GaleriaGestionView(RequiereRolMixin, View):
                 "producto": producto,
                 "sabores": _sabores(producto),
                 "formulario": formulario,
+                "foto": fotografia_publica(referencia, ""),
+                "opciones_fotografia": list(formulario.fields["referencia_imagen"].choices),
+                "pestana_catalogo": "galeria",
             },
         )
+
+
+class CatalogoRecetasView(RequiereRolMixin, View):
+    """Recetas e insumos del producto, solo lectura con enlaces a inventario."""
+
+    roles = (Usuario.Rol.ADMINISTRADORA,)
+
+    def get(self, request, producto_id):
+        producto = get_object_or_404(Producto, pk=producto_id)
+        contexto = recetas_del_producto(producto)
+        variantes = contexto.get("variantes_receta") or []
+        pendiente = any(not fila.get("configurada") for fila in variantes) or not variantes
+        if contexto.get("receta_compuesta_pendiente"):
+            pendiente = True
+        tiene_general = any(
+            fila.get("receta") and fila["receta"].variante_id is None and not fila.get("demostracion")
+            for fila in contexto.get("recetas_producto") or []
+        )
+        return render(
+            request,
+            "panel/catalogo_recetas.html",
+            {
+                "panel": _panel(
+                    f"Recetas de {producto.nombre}",
+                    "Gestiona la información interna de producción.",
+                ),
+                "cuenta": request.user,
+                "producto": producto,
+                "pestana_catalogo": "recetas",
+                "receta_pendiente": pendiente,
+                "tiene_receta_general": tiene_general,
+                **contexto,
+            },
+        )
+
+
+class CatalogoEstadoView(RequiereRolMixin, View):
+    """Activa o desactiva un producto sin borrarlo."""
+
+    roles = (Usuario.Rol.ADMINISTRADORA,)
+
+    def post(self, request, producto_id):
+        producto = get_object_or_404(Producto, pk=producto_id)
+        nuevo = (request.POST.get("activo") or "").strip().lower()
+        if nuevo not in ("1", "0"):
+            messages.error(request, "No se pudo cambiar el estado del producto.")
+            return redirect("catalogo_interno")
+        try:
+            actualizar_producto(
+                producto=producto,
+                nombre=producto.nombre,
+                descripcion=producto.descripcion,
+                categoria=producto.categoria,
+                activo=nuevo == "1",
+                referencia_imagen=producto.referencia_imagen,
+            )
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("catalogo_interno")
+        if nuevo == "1":
+            messages.success(request, "El producto quedó activo.")
+        else:
+            messages.success(request, "El producto quedó desactivado. El registro se conserva.")
+        return redirect("catalogo_interno")
 
 
 def _ordenes_publicados(request, producto):

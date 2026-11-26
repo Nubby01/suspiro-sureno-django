@@ -288,8 +288,8 @@ def _consumo_linea(linea, receta):
 
 
 def pedido_es_demostracion(pedido):
-    cotizacion = getattr(pedido, "cotizacion", None)
-    return (getattr(cotizacion, "observaciones", "") or "").startswith("DEMO · ")
+    """Compatibilidad: los pedidos operativos se tratan como comerciales."""
+    return False
 
 
 def _recetas_de_linea(linea):
@@ -326,6 +326,70 @@ def _receta_de_linea(linea):
     if general is None:
         raise ValidationError(MENSAJE_SIN_RECETA.format(nombre=linea.nombre_producto))
     return _receta_segura(general)
+
+
+def revisar_disponibilidad_preparacion(*, pedido):
+    """Vista previa de insumos para iniciar preparación. No escribe inventario."""
+    if ConsumoPedido.objects.filter(pedido=pedido).exists():
+        return {"ok": True, "ya_consumio": True, "filas": [], "mensaje": None, "faltante": None}
+    lineas = list(pedido.lineas.select_related("variante__producto"))
+    if not lineas:
+        return {
+            "ok": False,
+            "ya_consumio": False,
+            "filas": [],
+            "mensaje": "El pedido no tiene productos para preparar.",
+            "faltante": None,
+        }
+    total = {}
+    try:
+        for linea in lineas:
+            receta = _receta_de_linea(linea)
+            for insumo_id, cantidad in _consumo_linea(linea, receta).items():
+                total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
+    except ValidationError as exc:
+        return {
+            "ok": False,
+            "ya_consumio": False,
+            "filas": [],
+            "mensaje": " ".join(exc.messages),
+            "faltante": None,
+        }
+    insumos = {
+        insumo.pk: insumo
+        for insumo in Insumo.objects.filter(pk__in=sorted(total)).order_by("nombre", "id")
+    }
+    filas = []
+    faltante = None
+    ok = True
+    for insumo_id, necesario in sorted(total.items(), key=lambda item: insumos[item[0]].nombre):
+        insumo = insumos[insumo_id]
+        disponible = insumo.existencia
+        suficiente = disponible >= necesario and insumo.activo
+        if not suficiente:
+            ok = False
+            if faltante is None and insumo.activo:
+                faltante = {
+                    "nombre": insumo.nombre,
+                    "falta_texto": insumo._cantidad_texto(necesario - disponible),
+                }
+        filas.append({
+            "nombre": insumo.nombre,
+            "necesario_texto": insumo._cantidad_texto(necesario),
+            "disponible_texto": insumo._cantidad_texto(disponible),
+            "suficiente": suficiente,
+            "estado": "Suficiente" if suficiente else "Insuficiente",
+        })
+    mensaje = None
+    if faltante:
+        mensaje = f"Faltan {faltante['falta_texto']} de {faltante['nombre']} para iniciar la preparación."
+    return {
+        "ok": ok,
+        "ya_consumio": False,
+        "filas": filas,
+        "mensaje": mensaje,
+        "faltante": faltante,
+    }
 
 
 @transaction.atomic

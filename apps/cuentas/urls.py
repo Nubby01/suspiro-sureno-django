@@ -1,6 +1,8 @@
 from django.urls import path
 
 from apps.panel.catalogo_vistas import (
+    CatalogoEstadoView,
+    CatalogoRecetasView,
     GaleriaGestionView,
     ProductoEditarView,
     ProductoNuevoView,
@@ -35,6 +37,11 @@ urlpatterns = [
         name="catalogo_editar",
     ),
     path(
+        "cuenta/gestion/catalogo/<int:producto_id>/estado/",
+        CatalogoEstadoView.as_view(),
+        name="catalogo_estado",
+    ),
+    path(
         "cuenta/gestion/catalogo/<int:producto_id>/variantes/",
         VariantesGestionView.as_view(),
         name="catalogo_variantes",
@@ -43,6 +50,11 @@ urlpatterns = [
         "cuenta/gestion/catalogo/<int:producto_id>/galeria/",
         GaleriaGestionView.as_view(),
         name="catalogo_galeria",
+    ),
+    path(
+        "cuenta/gestion/catalogo/<int:producto_id>/recetas/",
+        CatalogoRecetasView.as_view(),
+        name="catalogo_recetas",
     ),
     path("cuenta/gestion/personal/", PersonalView.as_view(), name="personal"),
     path("cuenta/gestion/clientes/", ClientesView.as_view(), name="clientes_gestion"),

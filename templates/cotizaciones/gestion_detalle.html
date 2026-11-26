@@ -1,95 +1,296 @@
 {% extends "panel/indice.html" %}
+{% load static %}
 {% load interfaz %}
 
-{% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'cotizaciones_gestion' %}">Volver al listado</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'cotizacion_pdf_gestion' cotizacion.codigo %}">Descargar PDF</a>
-  </p>
-  <dl class="ficha">
-    <div><dt>Estado</dt><dd><span class="estado estado--{{ cotizacion.estado }}">{{ cotizacion.get_estado_display }}</span></dd></div>
-    <div><dt>Fecha</dt><dd>{{ cotizacion.creada|date:"d-m-Y H:i" }}</dd></div>
-    <div><dt>Contacto</dt><dd>{{ cotizacion.nombre }} · {{ cotizacion.correo }} · {{ cotizacion.telefono }}</dd></div>
-    <div><dt>Total</dt><dd>{{ cotizacion.total_texto }}</dd></div>
-    {% if cotizacion.observaciones %}<div><dt>Observaciones</dt><dd>{{ cotizacion.observaciones }}</dd></div>{% endif %}
-    {% if cotizacion.motivo %}<div><dt>Motivo</dt><dd>{{ cotizacion.motivo }}</dd></div>{% endif %}
-    <div><dt>Enlace privado</dt><dd><a class="ui-boton ui-boton--navegacion" href="{% url 'cotizacion_consulta' cotizacion.token %}">Abrir consulta</a></dd></div>
-  </dl>
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-1">
+  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=detalle-2">
+{% endblock %}
 
-  {% if abierta %}
-    <form class="panel-form formulario-amplio panel-form--ancho" method="post" novalidate>
-      {% csrf_token %}
-      <h2>Precios acordados</h2>
-      {% if precios.non_field_errors %}
-        <div class="mensaje-error" role="alert">{{ precios.non_field_errors }}</div>
-      {% endif %}
-      {% for campo in precios %}
-        <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo|campo_ui }}
-          {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-          {% if campo.errors %}<ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="ficha-detalle">
+  <header class="ficha-detalle__cabecera">
+    <div>
+      <p class="ficha-detalle__migas">
+        <a href="{% url 'cotizaciones_gestion' %}">Cotizaciones</a>
+        <span aria-hidden="true">›</span>
+        <span>Detalle de cotización</span>
+      </p>
+      <p class="ficha-detalle__kicker">Detalle de cotización</p>
+      <h1>{{ cotizacion.codigo }}</h1>
+      <p class="ficha-detalle__fecha">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+        {{ cotizacion.creada|date:"j M Y" }} · {{ cotizacion.creada|date:"H:i" }}
+      </p>
+    </div>
+    <a class="ficha-detalle__accion" href="{% url 'cotizacion_pdf_gestion' cotizacion.codigo %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+      Descargar PDF
+    </a>
+  </header>
+
+  <section class="ficha-card">
+    <div class="ficha-card__resumen-grid">
+      <div>
+        <span class="ficha-card__etiqueta">Total cotizado</span>
+        <strong class="ficha-card__monto">{{ cotizacion.total_texto }}</strong>
+        <span class="ficha-card__nota">Pesos chilenos · CLP</span>
+      </div>
+      <div class="ficha-card__estado-bloque">
+        <span class="ficha-card__etiqueta">Estado actual</span>
+        {% include "cotizaciones/_estado_badge.html" with estado=cotizacion.estado etiqueta=cotizacion.get_estado_display %}
+      </div>
+    </div>
+    {% if mensaje_estado %}
+      <p class="ficha-card__aviso">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        {{ mensaje_estado }}
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="ficha-card">
+    {% include "panel/_ficha_card_titulo.html" with icono="cliente" titulo="Información del cliente" %}
+    <div class="ficha-contacto">
+      <strong>{{ cotizacion.nombre }}</strong>
+      <p>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+        <a href="mailto:{{ cotizacion.correo }}">{{ cotizacion.correo }}</a>
+      </p>
+      <p>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/></svg>
+        <a href="tel:{{ cotizacion.telefono }}">{{ cotizacion.telefono }}</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="ficha-card">
+    <header class="ficha-card__titulo ficha-card__titulo--entre">
+      <h2>Productos cotizados</h2>
+      <span>{{ productos_count }} producto{{ productos_count|pluralize }} · {{ unidades_count }} unidad{{ unidades_count|pluralize:"es" }}</span>
+    </header>
+    <div class="ficha-lineas">
+      <div class="ficha-lineas__cabeza" aria-hidden="true">
+        <span>Producto</span>
+        <span>Cant.</span>
+        <span>Precio unit.</span>
+        <span>Importe</span>
+      </div>
+      {% for linea in lineas %}
+        <div class="ficha-lineas__fila">
+          <div class="ficha-lineas__producto">
+            <strong>{{ linea.nombre_producto }}</strong>
+            <span>{% if linea.nombre_variante %}{{ linea.nombre_variante }}{% else %}Sin presentación indicada{% endif %}{% if linea.detalle %} · {{ linea.detalle }}{% endif %}</span>
+          </div>
+          <span class="ficha-lineas__cant">{{ linea.cantidad }}</span>
+          <span class="ficha-lineas__precio">{{ linea.precio_texto }}</span>
+          <span class="ficha-lineas__importe">{{ linea.importe_texto }}</span>
         </div>
+      {% empty %}
+        <p class="ficha-card__vacio">No hay productos en esta cotización.</p>
       {% endfor %}
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="precios">Guardar precios</button>
-    </form>
-    <form class="panel-form formulario-amplio" method="post">
-      {% csrf_token %}
-      <h2>Confirmar cotización</h2>
-      <p>Comprueba el detalle y los precios antes de confirmar.</p>
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="confirmar">Confirmar cotización</button>
-    </form>
+      <div class="ficha-lineas__total">
+        <span>Total cotizado</span>
+        <strong>{{ cotizacion.total_texto }}</strong>
+      </div>
+    </div>
+  </section>
+
+  {% if cotizacion.observaciones %}
+    <section class="ficha-card">
+      {% include "panel/_ficha_card_titulo.html" with icono="observaciones" titulo="Observaciones" %}
+      <div class="ficha-nota">{{ cotizacion.observaciones }}</div>
+    </section>
   {% endif %}
+
+  {% if cotizacion.motivo %}
+    <section class="ficha-card">
+      {% include "panel/_ficha_card_titulo.html" with icono="aviso" titulo="Motivo" %}
+      <div class="ficha-nota">{{ cotizacion.motivo }}</div>
+    </section>
+  {% endif %}
+
+  <section class="ficha-card">
+    {% include "panel/_ficha_card_titulo.html" with icono="candado" titulo="Consulta privada" %}
+    <p class="ficha-card__intro">Accede a la consulta privada asociada a esta cotización.</p>
+    <div class="ficha-botones">
+      <a class="ficha-botones__boton" href="{% url 'cotizacion_consulta' cotizacion.token %}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 5h5v5M19 5 11 13"/><path d="M10 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+        Abrir consulta
+      </a>
+      <button class="ficha-botones__boton" type="button" data-copiar-enlace data-enlace="{{ consulta_url }}">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        <span data-copiar-texto>Copiar enlace</span>
+      </button>
+    </div>
+    <p class="ficha-card__pie-ayuda">Comparte este enlace únicamente con el cliente correspondiente.</p>
+  </section>
 
   {% if abierta or confirmada %}
-    <form class="panel-form formulario-amplio" method="post" novalidate>
-      {% csrf_token %}
-      <h2>Rechazar o cancelar</h2>
-      {% for campo in motivo %}
-        <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo|campo_ui }}
-          {% if campo.errors %}<ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-      {% endfor %}
+    <section class="ficha-card ficha-card--acciones">
+      {% include "panel/_ficha_card_titulo.html" with icono="gestion" titulo="Gestión de la cotización" %}
+
       {% if abierta %}
-        <button class="panel-enviar ui-boton ui-boton--aviso" type="submit" name="accion" value="rechazar">Rechazar</button>
+        <form class="ficha-gestion" method="post" novalidate>
+          {% csrf_token %}
+          <h3>Precios acordados</h3>
+          {% if precios.non_field_errors %}
+            <div class="mensaje-error" role="alert">{{ precios.non_field_errors }}</div>
+          {% endif %}
+          <div class="ficha-gestion__campos">
+            {% for campo in precios %}
+              <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo|campo_ui }}
+                {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
+                {% if campo.errors %}<ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <button class="ui-boton ui-boton--guardar" type="submit" name="accion" value="precios">Guardar precios</button>
+        </form>
+
+        <form class="ficha-gestion" method="post">
+          {% csrf_token %}
+          <h3>Confirmar cotización</h3>
+          <p class="ayuda">Comprueba el detalle y los precios antes de confirmar.</p>
+          <button
+            class="ui-boton ui-boton--guardar"
+            type="submit"
+            name="accion"
+            value="confirmar"
+            data-confirm="1"
+            data-confirm-accion="confirmar"
+            data-confirm-titulo="¿Confirmar cotización?"
+            data-confirm-detalle="La cotización quedará confirmada con los precios acordados."
+            data-confirm-aviso=""
+            data-confirm-etiqueta="Confirmar"
+            data-confirm-tono="principal"
+            data-confirm-icono="check"
+            data-confirm-codigo="{{ cotizacion.codigo }}"
+            data-confirm-cliente="{{ cotizacion.nombre }}"
+            data-confirm-total="{{ cotizacion.total_texto }}"
+            data-confirm-nombre="{{ cotizacion.codigo }}"
+          >Confirmar cotización</button>
+        </form>
       {% endif %}
-      <button class="panel-enviar ui-boton ui-boton--aviso" type="submit" name="accion" value="cancelar">Cancelar</button>
-    </form>
+
+      {% if abierta or confirmada %}
+        <form class="ficha-gestion" method="post" novalidate>
+          {% csrf_token %}
+          <h3>Rechazar o cancelar</h3>
+          <p class="ayuda">Estas acciones cierran la cotización. Te pediremos confirmación antes de aplicarlas.</p>
+          {% for campo in motivo %}
+            <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
+              <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+              {{ campo|campo_ui }}
+              {% if campo.errors %}<ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="cotizacion-cierres">
+            {% if abierta %}
+              <button
+                class="ui-boton ui-boton--rechazar"
+                type="submit"
+                name="accion"
+                value="rechazar"
+                data-confirm="1"
+                data-confirm-accion="rechazar"
+                data-confirm-titulo="¿Rechazar cotización?"
+                data-confirm-nombre="{{ cotizacion.codigo }}"
+                data-confirm-detalle="Se rechazará esta cotización y quedará cerrada."
+                data-confirm-aviso="Esta acción no se puede deshacer."
+                data-confirm-etiqueta="Rechazar cotización"
+                data-confirm-icono="rechazo"
+                data-confirm-codigo="{{ cotizacion.codigo }}"
+                data-confirm-cliente="{{ cotizacion.nombre }}"
+                data-confirm-total="{{ cotizacion.total_texto }}"
+              >Rechazar</button>
+            {% endif %}
+            <button
+              class="ui-boton ui-boton--cancelar"
+              type="submit"
+              name="accion"
+              value="cancelar"
+              data-confirm="1"
+              data-confirm-accion="cancelar"
+              data-confirm-titulo="¿Cancelar cotización?"
+              data-confirm-nombre="{{ cotizacion.codigo }}"
+              data-confirm-detalle="Se cancelará esta cotización y quedará cerrada."
+              data-confirm-aviso="Esta acción no se puede deshacer."
+              data-confirm-etiqueta="Cancelar cotización"
+              data-confirm-icono="aviso"
+              data-confirm-codigo="{{ cotizacion.codigo }}"
+              data-confirm-cliente="{{ cotizacion.nombre }}"
+              data-confirm-total="{{ cotizacion.total_texto }}"
+            >Cancelar</button>
+          </div>
+        </form>
+      {% endif %}
+
+      {% if confirmada %}
+        <form class="ficha-gestion" method="post">
+          {% csrf_token %}
+          <h3>Convertir en pedido</h3>
+          <p class="ayuda">Convierte la cotización cuando hayas recibido el pago completo. El pedido quedará Recibido y se registrará una única venta por el total confirmado.</p>
+          <button
+            class="ui-boton ui-boton--principal"
+            type="submit"
+            name="accion"
+            value="convertir"
+            data-confirm="1"
+            data-confirm-accion="convertir"
+            data-confirm-titulo="¿Convertir en pedido?"
+            data-confirm-detalle="Se creará un pedido asociado a esta cotización, según las condiciones acordadas."
+            data-confirm-aviso=""
+            data-confirm-etiqueta="Crear pedido"
+            data-confirm-tono="principal"
+            data-confirm-icono="caja"
+            data-confirm-codigo="{{ cotizacion.codigo }}"
+            data-confirm-cliente="{{ cotizacion.nombre }}"
+            data-confirm-total="{{ cotizacion.total_texto }}"
+            data-confirm-nombre="{{ cotizacion.codigo }}"
+          >Convertir en pedido</button>
+        </form>
+      {% endif %}
+    </section>
   {% endif %}
 
-  {% if confirmada %}
-    <form class="panel-form formulario-amplio" method="post">
-      {% csrf_token %}
-      <p class="ayuda">Convierte la cotización cuando hayas recibido el pago completo. El pedido quedará Recibido y se registrará una única venta por el total confirmado. Los insumos se descuentan después, al iniciar la preparación.</p>
-      <button class="panel-enviar ui-boton" type="submit" name="accion" value="convertir">Convertir en pedido</button>
-    </form>
-  {% endif %}
+  <p class="ficha-detalle__volver">
+    <a href="{% url 'cotizaciones_gestion' %}">← Volver a cotizaciones</a>
+  </p>
+</div>
+{% endblock %}
 
-  <h2>Productos</h2>
-  <div class="tabla-marco">
-    <table class="tabla-panel">
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th>Presentación</th>
-          <th>Cantidad</th>
-          <th>Precio</th>
-          <th>Importe</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for linea in cotizacion.lineas.all %}
-          <tr>
-            <td data-etiqueta="Producto">{{ linea.nombre_producto }}</td>
-            <td data-etiqueta="Presentación">{{ linea.nombre_variante|default:"—" }}{% if linea.detalle %} · {{ linea.detalle }}{% endif %}</td>
-            <td data-etiqueta="Cantidad">{{ linea.cantidad }}</td>
-            <td data-etiqueta="Precio">{{ linea.precio_texto }}</td>
-            <td data-etiqueta="Importe">{{ linea.importe_texto }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+{% block scripts %}
+  {{ block.super }}
+  <script>
+  (function () {
+    var boton = document.querySelector("[data-copiar-enlace]");
+    if (!boton) return;
+    boton.addEventListener("click", function () {
+      var enlace = boton.getAttribute("data-enlace") || "";
+      var texto = boton.querySelector("[data-copiar-texto]");
+      function ok() {
+        if (!texto) return;
+        var previo = texto.textContent;
+        texto.textContent = "Enlace copiado";
+        setTimeout(function () { texto.textContent = previo; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(enlace).then(ok).catch(function () {});
+        return;
+      }
+      var area = document.createElement("textarea");
+      area.value = enlace;
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); ok(); } catch (e) {}
+      area.remove();
+    });
+  })();
+  </script>
 {% endblock %}

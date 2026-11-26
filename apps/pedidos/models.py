@@ -75,7 +75,8 @@ class Pedido(models.Model):
 
     @property
     def es_demostracion(self):
-        return (self.cotizacion.observaciones or "").casefold().startswith(("demo · ", "ejemplo de prueba"))
+        """Compatibilidad: los registros operativos ya no se etiquetan como demostración."""
+        return False
 
 
 class VentaPedido(models.Model):

@@ -1,51 +1,194 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=2">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <form class="interno-filtros" method="get" role="search">
-    {% if incluir_demo %}<input type="hidden" name="incluir_demo" value="1">{% endif %}
-    <div class="interno-filtros__campo">
-      <label for="id_q">Buscar por nombre</label>
-      <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120">
+<div class="cotiz-panel">
+  <header class="cotiz-panel__cabecera">
+    <div>
+      <p class="cotiz-panel__kicker">Gestión comercial</p>
+      <h1>Cotizaciones</h1>
+      <p class="cotiz-panel__intro">Gestiona las solicitudes y acuerdos de venta.</p>
     </div>
-    <div class="interno-filtros__campo">
-      <label for="id_estado">Estado</label>
-      <select id="id_estado" name="estado">
-        <option value="">Todos</option>
-        {% for valor, etiqueta in estados %}
-          <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
+    <span class="cotiz-panel__icono" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 8h4M10 12h4M10 16h2"/></svg>
+    </span>
+  </header>
+
+  <section class="cotiz-resumen" aria-label="Resumen por estado">
+    <article class="cotiz-resumen__tarjeta">
+      <div class="cotiz-resumen__arriba">
+        <span>Solicitadas</span>
+        <span class="cotiz-resumen__glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.solicitadas }}</strong>
+      <a href="?estado=solicitada{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if desde %}&amp;desde={{ desde }}{% endif %}{% if hasta %}&amp;hasta={{ hasta }}{% endif %}{% if orden == 'antiguas' %}&amp;orden=antiguas{% endif %}">Ver cotizaciones</a>
+    </article>
+    <article class="cotiz-resumen__tarjeta">
+      <div class="cotiz-resumen__arriba">
+        <span>En revisión</span>
+        <span class="cotiz-resumen__glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.en_revision }}</strong>
+      <a href="?estado=en_revision{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if desde %}&amp;desde={{ desde }}{% endif %}{% if hasta %}&amp;hasta={{ hasta }}{% endif %}{% if orden == 'antiguas' %}&amp;orden=antiguas{% endif %}">Ver cotizaciones</a>
+    </article>
+    <article class="cotiz-resumen__tarjeta">
+      <div class="cotiz-resumen__arriba">
+        <span>Confirmadas</span>
+        <span class="cotiz-resumen__glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        </span>
+      </div>
+      <strong>{{ resumen_estados.confirmadas }}</strong>
+      <a href="?estado=confirmada{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}{% if desde %}&amp;desde={{ desde }}{% endif %}{% if hasta %}&amp;hasta={{ hasta }}{% endif %}{% if orden == 'antiguas' %}&amp;orden=antiguas{% endif %}">Ver cotizaciones</a>
+    </article>
+  </section>
+
+  <details class="cotiz-leyenda">
+    <summary>Leyenda de estados</summary>
+    <ul>
+      <li>
+        {% include "cotizaciones/_estado_badge.html" with estado="solicitada" etiqueta="Solicitada" %}
+        <span>Nueva solicitud recibida.</span>
+      </li>
+      <li>
+        {% include "cotizaciones/_estado_badge.html" with estado="en_revision" etiqueta="En revisión" %}
+        <span>Solicitud en proceso de gestión.</span>
+      </li>
+      <li>
+        {% include "cotizaciones/_estado_badge.html" with estado="confirmada" etiqueta="Confirmada" %}
+        <span>Cotización confirmada.</span>
+      </li>
+      <li>
+        {% include "cotizaciones/_estado_badge.html" with estado="convertida" etiqueta="Convertida en pedido" %}
+        <span>Cotización vinculada a un pedido.</span>
+      </li>
+      <li>
+        {% include "cotizaciones/_estado_badge.html" with estado="rechazada" etiqueta="Rechazada" %}
+        <span>Solicitud rechazada.</span>
+      </li>
+    </ul>
+  </details>
+
+  <section class="cotiz-lista">
+    <div class="cotiz-lista__cabecera">
+      <h2>Solicitudes de cotización</h2>
+      <span>{{ mostrando }} registro{{ mostrando|pluralize }}</span>
+    </div>
+
+    <form class="cotiz-panel-filtros" method="get">
+      {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+      <label class="visually-hidden" for="id_q">Buscar por cliente o código</label>
+      <div class="cotiz-panel-filtros__buscar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar por cliente o código...">
+      </div>
+
+      <div class="cotiz-panel-filtros__fechas">
+        <div class="campo">
+          <label for="id_desde">Desde</label>
+          <input id="id_desde" class="entrada" type="date" name="desde" value="{{ desde }}" placeholder="dd-mm-aaaa">
+        </div>
+        <div class="campo">
+          <label for="id_hasta">Hasta</label>
+          <input id="id_hasta" class="entrada" type="date" name="hasta" value="{{ hasta }}" placeholder="dd-mm-aaaa">
+        </div>
+      </div>
+
+      <input type="hidden" name="orden" value="{{ orden }}">
+      <div class="cotiz-panel-filtros__pie">
+        <a
+          class="cotiz-orden"
+          href="?{% if estado %}estado={{ estado }}&amp;{% endif %}{% if busqueda %}q={{ busqueda|urlencode }}&amp;{% endif %}{% if desde %}desde={{ desde }}&amp;{% endif %}{% if hasta %}hasta={{ hasta }}&amp;{% endif %}orden={% if orden == 'recientes' %}antiguas{% else %}recientes{% endif %}"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h4"/><path d="m17 8 3 3-3 3M20 11V4"/></svg>
+          {% if orden == "recientes" %}Más recientes primero{% else %}Más antiguas primero{% endif %}
+        </a>
+        <div class="cotiz-panel-filtros__acciones">
+          {% if hay_filtros %}
+            <a class="cotiz-panel-filtros__limpiar" href="{% url 'cotizaciones_gestion' %}">Limpiar</a>
+          {% endif %}
+          <button class="cotiz-panel-filtros__aplicar" type="submit">Aplicar filtros</button>
+        </div>
+      </div>
+    </form>
+
+    <nav class="cotiz-filtros" aria-label="Filtrar por estado">
+      {% for valor, etiqueta in filtros_estado %}
+        <a
+          class="cotiz-filtros__opcion{% if estado == valor %} is-activa{% endif %}"
+          href="?{% if valor %}estado={{ valor }}&amp;{% endif %}{% if busqueda %}q={{ busqueda|urlencode }}&amp;{% endif %}{% if desde %}desde={{ desde }}&amp;{% endif %}{% if hasta %}hasta={{ hasta }}&amp;{% endif %}{% if orden == 'antiguas' %}orden=antiguas{% endif %}"
+          {% if estado == valor %}aria-current="page"{% endif %}
+        >{{ etiqueta }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if cotizaciones %}
+      <div class="cotiz-tabla" aria-label="Solicitudes de cotización">
+        <div class="cotiz-tabla__cabeza" aria-hidden="true">
+          <span>Cotización / Cliente</span>
+          <span>Estado</span>
+          <span>Total</span>
+          <span></span>
+        </div>
+        {% for cotizacion in cotizaciones %}
+          <a class="cotiz-tabla__fila" href="{% url 'cotizacion_gestion' cotizacion.codigo %}">
+            <span class="cotiz-tabla__cliente">
+              <strong>{{ cotizacion.nombre }}</strong>
+              <span class="cotiz-tabla__meta">
+                <span class="cotiz-tabla__codigo">{{ cotizacion.codigo }}</span>
+                <span>{{ cotizacion.creada|date:"d-m-Y" }}</span>
+              </span>
+            </span>
+            <span class="cotiz-tabla__estado">
+              {% include "cotizaciones/_estado_badge.html" with estado=cotizacion.estado etiqueta=cotizacion.get_estado_display %}
+            </span>
+            <span class="cotiz-tabla__total">{{ cotizacion.total_texto }}</span>
+            <span class="cotiz-tabla__accion" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 6 6 6-6 6"/></svg>
+            </span>
+            <span class="visually-hidden">Ver detalle de {{ cotizacion.codigo }}</span>
+          </a>
         {% endfor %}
-      </select>
-    </div>
-    <button class="interno-filtros__buscar ui-boton" type="submit">Buscar</button>
-  </form>
-  {% if cotizaciones %}
-    <div class="tabla-marco">
-      <table class="tabla-panel">
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Cliente</th>
-            <th>Fecha</th>
-            <th>Estado</th>
-            <th>Total</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for cotizacion in cotizaciones %}
-            <tr>
-              <td data-etiqueta="Código">{{ cotizacion.codigo }}{% if "DEMO · " in cotizacion.observaciones %} <span class="estado">Demo</span>{% endif %}</td>
-              <td data-etiqueta="Cliente">{{ cotizacion.nombre }}</td>
-              <td data-etiqueta="Fecha">{{ cotizacion.creada|date:"d-m-Y" }}</td>
-              <td data-etiqueta="Estado"><span class="estado estado--{{ cotizacion.estado }}">{{ cotizacion.get_estado_display }}</span></td>
-              <td data-etiqueta="Total">{{ cotizacion.total_texto }}</td>
-              <td data-etiqueta="Acción"><a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'cotizacion_gestion' cotizacion.codigo %}">Ver detalle</a></td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p>Ninguna cotización coincide con la búsqueda.</p>
-  {% endif %}
+      </div>
+
+      <div class="cotiz-tarjetas">
+        {% for cotizacion in cotizaciones %}
+          <article class="cotiz-tarjeta">
+            <div class="cotiz-tarjeta__arriba">
+              <span class="cotiz-tabla__codigo">{{ cotizacion.codigo }}</span>
+              {% include "cotizaciones/_estado_badge.html" with estado=cotizacion.estado etiqueta=cotizacion.get_estado_display %}
+            </div>
+            <strong>{{ cotizacion.nombre }}</strong>
+            <p class="cotiz-tarjeta__fecha">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+              {{ cotizacion.creada|date:"j \\d\\e F \\d\\e Y" }}
+            </p>
+            <div class="cotiz-tarjeta__pie">
+              <div>
+                <span>Total cotizado</span>
+                <strong>{{ cotizacion.total_texto }}</strong>
+              </div>
+              <a class="cotiz-tarjeta__detalle" href="{% url 'cotizacion_gestion' cotizacion.codigo %}">Ver detalle ›</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <p class="cotiz-lista__pie">Mostrando {{ mostrando }} de {{ total_registros }} registro{{ total_registros|pluralize }}.</p>
+    {% else %}
+      <p class="cotiz-lista__vacio">Ninguna cotización coincide con la búsqueda.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

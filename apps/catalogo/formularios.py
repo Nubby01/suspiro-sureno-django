@@ -7,7 +7,13 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .edicion import actualizar_producto, crear_producto_simple
-from .imagenes import etiqueta_fotografia, fotografias_disponibles, referencia_es_segura, validar_referencia
+from .imagenes import (
+    etiqueta_fotografia,
+    fotografias_disponibles,
+    guardar_fotografia_subida,
+    referencia_es_segura,
+    validar_referencia,
+)
 from .models import Categoria, Producto
 from .servicios import MENSAJE_PRECIO_INVALIDO
 
@@ -65,6 +71,7 @@ class ProductoNuevoForm(forms.Form):
         queryset=Categoria.objects.order_by("orden", "nombre"),
         error_messages={"required": "Elige una categoría."},
     )
+    imagen_archivo = forms.ImageField(label="Subir fotografía", required=False)
     referencia_imagen = forms.ChoiceField(
         label="Fotografía",
         required=False,
@@ -91,7 +98,14 @@ class ProductoNuevoForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["referencia_imagen"].choices = opciones_fotografia()
+        self.fields["imagen_archivo"].widget.attrs.update(
+            {
+                "accept": "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
+                "class": "foto-selector__input-archivo",
+            }
+        )
         _estilo(self)
+        self.fields["imagen_archivo"].widget.attrs["class"] = "foto-selector__input-archivo"
 
     def clean_nombre(self):
         return (self.cleaned_data.get("nombre") or "").strip()
@@ -108,6 +122,13 @@ class ProductoNuevoForm(forms.Form):
     def clean_precio_mayorista(self):
         return precio_entero(self.cleaned_data.get("precio_mayorista"))
 
+    def clean(self):
+        datos = super().clean()
+        archivo = datos.get("imagen_archivo")
+        if archivo:
+            datos["referencia_imagen"] = guardar_fotografia_subida(archivo)
+        return datos
+
     def crear(self):
         datos = self.cleaned_data
         return crear_producto_simple(
@@ -123,7 +144,7 @@ class ProductoNuevoForm(forms.Form):
 
 class ProductoEditarForm(forms.Form):
     nombre = forms.CharField(
-        label="Nombre",
+        label="Nombre del producto",
         max_length=120,
         error_messages={"required": "Completa el nombre."},
     )
@@ -131,13 +152,14 @@ class ProductoEditarForm(forms.Form):
         label="Descripción",
         required=False,
         max_length=4000,
-        widget=forms.Textarea(attrs={"rows": 4}),
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "Describe las características del producto..."}),
     )
     categoria = forms.ModelChoiceField(
         label="Categoría",
         queryset=Categoria.objects.order_by("orden", "nombre"),
         error_messages={"required": "Elige una categoría."},
     )
+    imagen_archivo = forms.ImageField(label="Subir fotografía", required=False)
     referencia_imagen = forms.ChoiceField(
         label="Fotografía",
         required=False,
@@ -145,9 +167,9 @@ class ProductoEditarForm(forms.Form):
         error_messages={"invalid_choice": "Elige una fotografía del catálogo o deja el campo vacío."},
     )
     activo = forms.BooleanField(
-        label="Producto activo",
+        label="Visible en el catálogo público",
         required=False,
-        help_text="Si lo desactivas, deja de verse en el catálogo público y el registro se conserva.",
+        help_text="Desactivar conserva el historial del producto.",
     )
 
     def __init__(self, producto, *args, **kwargs):
@@ -159,7 +181,14 @@ class ProductoEditarForm(forms.Form):
         self.fields["categoria"].initial = producto.categoria_id
         self.fields["referencia_imagen"].initial = producto.referencia_imagen
         self.fields["activo"].initial = producto.activo
+        self.fields["imagen_archivo"].widget.attrs.update(
+            {
+                "accept": "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
+                "class": "foto-selector__input-archivo",
+            }
+        )
         _estilo(self)
+        self.fields["imagen_archivo"].widget.attrs["class"] = "foto-selector__input-archivo"
 
     def clean_nombre(self):
         return (self.cleaned_data.get("nombre") or "").strip()
@@ -169,6 +198,13 @@ class ProductoEditarForm(forms.Form):
 
     def clean_referencia_imagen(self):
         return validar_referencia(self.cleaned_data.get("referencia_imagen"))
+
+    def clean(self):
+        datos = super().clean()
+        archivo = datos.get("imagen_archivo")
+        if archivo:
+            datos["referencia_imagen"] = guardar_fotografia_subida(archivo)
+        return datos
 
     def guardar(self):
         datos = self.cleaned_data
@@ -198,14 +234,23 @@ class VarianteEdicionForm(forms.Form):
     orden = forms.IntegerField(
         label="Orden",
         min_value=0,
+        help_text="Posición en la lista (0 = primero).",
         error_messages={
             "invalid": "El orden debe ser un número entero.",
             "min_value": "El orden no puede ser negativo.",
             "required": "Completa el orden.",
         },
     )
-    activa = forms.BooleanField(label="Activa", required=False)
-    es_predeterminada = forms.BooleanField(label="Predeterminada", required=False)
+    activa = forms.BooleanField(
+        label="Visible en el catálogo",
+        required=False,
+        help_text="Si se desactiva, la variante deja de venderse en público pero se conserva.",
+    )
+    es_predeterminada = forms.BooleanField(
+        label="Presentación predeterminada",
+        required=False,
+        help_text="Es la que se muestra primero y define el precio principal del producto.",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -236,9 +281,24 @@ class VarianteNuevaForm(forms.Form):
         required=False,
         help_text="Uso interno. No se publica y no se aplica según la cantidad.",
     )
-    orden = forms.IntegerField(label="Orden", min_value=0, initial=0, required=False)
-    activa = forms.BooleanField(label="Activa", required=False, initial=True)
-    es_predeterminada = forms.BooleanField(label="Predeterminada", required=False)
+    orden = forms.IntegerField(
+        label="Orden",
+        min_value=0,
+        initial=0,
+        required=False,
+        help_text="Posición en la lista (0 = primero).",
+    )
+    activa = forms.BooleanField(
+        label="Visible en el catálogo",
+        required=False,
+        initial=True,
+        help_text="Si se desactiva, la variante deja de venderse en público pero se conserva.",
+    )
+    es_predeterminada = forms.BooleanField(
+        label="Presentación predeterminada",
+        required=False,
+        help_text="Es la que se muestra primero y define el precio principal del producto.",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -263,30 +323,45 @@ class GaleriaAgregarForm(forms.Form):
         label="Producto de origen",
         queryset=Producto.objects.none(),
         required=False,
+        empty_label="Elegir producto del catálogo",
         error_messages={
             "invalid_choice": "Elige un producto de origen distinto o deja el campo vacío.",
         },
-        help_text="Si eliges un producto, se reutilizan su nombre y su fotografía. No se crea otra variante ni se copia el archivo.",
+        help_text="Reutiliza el nombre y la fotografía del producto. No crea otra variante.",
     )
     nombre = forms.CharField(
         label="Nombre del sabor",
         max_length=120,
         required=False,
-        help_text="Úsalo solo cuando el sabor no es un producto del catálogo.",
+        help_text="Solo si el sabor no existe como producto en el catálogo.",
     )
+    imagen_archivo = forms.ImageField(label="Subir fotografía", required=False)
     referencia_imagen = forms.ChoiceField(
         label="Fotografía",
         required=False,
         choices=[("", "Sin fotografía")],
         error_messages={"invalid_choice": "Elige una fotografía del catálogo o deja el campo vacío."},
     )
-    orden = forms.IntegerField(label="Orden", min_value=0, required=False)
+    orden = forms.IntegerField(
+        label="Orden",
+        min_value=0,
+        required=False,
+        initial=0,
+        help_text="Posición en la galería (0 = primero).",
+    )
 
     def __init__(self, producto, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["producto_origen"].queryset = Producto.objects.exclude(pk=producto.pk).order_by("nombre")
         self.fields["referencia_imagen"].choices = opciones_fotografia()
+        self.fields["imagen_archivo"].widget.attrs.update(
+            {
+                "accept": "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
+                "class": "foto-selector__input-archivo",
+            }
+        )
         _estilo(self)
+        self.fields["imagen_archivo"].widget.attrs["class"] = "foto-selector__input-archivo"
 
     def clean_nombre(self):
         return (self.cleaned_data.get("nombre") or "").strip()
@@ -296,3 +371,10 @@ class GaleriaAgregarForm(forms.Form):
 
     def clean_orden(self):
         return self.cleaned_data.get("orden")
+
+    def clean(self):
+        datos = super().clean()
+        archivo = datos.get("imagen_archivo")
+        if archivo:
+            datos["referencia_imagen"] = guardar_fotografia_subida(archivo)
+        return datos

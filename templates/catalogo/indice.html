@@ -4,7 +4,7 @@
 {% block titulo %}Catálogo · Suspiro Sureño{% endblock %}
 {% block descripcion %}Catálogo de dulces y repostería artesanal de Suspiro Sureño.{% endblock %}
 {% block estilos_extra %}
-  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}?v=b13-final">
+  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}?v=limpieza-1">
 {% endblock %}
 
 {% block cuerpo %}
@@ -12,11 +12,34 @@
 
   <main id="contenido" class="catalogo-pagina">
     <div class="ancho">
+      <ul class="catalogo-beneficios" aria-label="Nuestros beneficios">
+        <li>
+          <span class="catalogo-beneficios__icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M12 20.2s-6.4-3.9-6.4-8.1A3.7 3.7 0 0 1 12 9a3.7 3.7 0 0 1 6.4 3.1c0 4.2-6.4 8.1-6.4 8.1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Elaboración artesanal</span>
+        </li>
+        <li>
+          <span class="catalogo-beneficios__icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M5.5 10.5h13v8.2a1.3 1.3 0 0 1-1.3 1.3H6.8a1.3 1.3 0 0 1-1.3-1.3v-8.2Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.8 10.5h14.4l-1.2-3.2a1.2 1.2 0 0 0-1.1-.8H7.1a1.2 1.2 0 0 0-1.1.8L4.8 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.5c0-1.4.9-2.5 2-2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span>Para cada ocasión</span>
+        </li>
+        <li>
+          <span class="catalogo-beneficios__icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M5.5 6.8h13a1.3 1.3 0 0 1 1.3 1.3v7.2a1.3 1.3 0 0 1-1.3 1.3H10l-3.4 2.6v-2.6H5.5A1.3 1.3 0 0 1 4.2 15.3V8.1A1.3 1.3 0 0 1 5.5 6.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Cotización personalizada</span>
+        </li>
+      </ul>
+
       <header class="catalogo-intro" id="catalogo-inicio">
-        <p class="kicker">Catálogo</p>
-        <h1>Nuestras delicias</h1>
-        <p>Descubre nuestros dulces artesanales, preparados con cariño para cada ocasión. Explora nuestros sabores y encuentra tu favorito.</p>
+        <p class="kicker">Encuentra tu favorito</p>
+        <h1>Descubre nuestras delicias</h1>
+        <p>Un sabor especial para cada momento.</p>
       </header>
+
+      {% include "core/_pasos_pedido.html" %}
 
       {% if hay_productos %}
         <div class="catalogo-barra">
@@ -37,18 +60,9 @@
                 </svg>
               </button>
             </div>
-            <button type="button" class="catalogo-categorias" data-categorias-toggle aria-expanded="false" aria-controls="catalogo-categorias" aria-label="Categorías. Todas las categorías">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-              </svg>
-              <span>Categorías</span>
-            </button>
           </div>
-          <nav id="catalogo-categorias" class="catalogo-nav" aria-label="Categorías">
-            <a href="#catalogo-inicio" data-catalogo-todos aria-current="location">
-              <span class="catalogo-nav__corto">Todos</span>
-              <span class="catalogo-nav__largo">Todas las categorías</span>
-            </a>
+          <nav id="catalogo-categorias" class="catalogo-nav catalogo-nav--chips" aria-label="Categorías">
+            <a href="#catalogo-inicio" data-catalogo-todos aria-current="location">Todos</a>
             {% for grupo in grupos %}
               <a href="#{{ grupo.id }}">{{ grupo.nombre }}</a>
             {% endfor %}
@@ -84,5 +98,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/catalogo.js' %}?v=b13-final"></script>
+  <script src="{% static 'js/catalogo.js' %}?v=limpieza-1"></script>
 {% endblock %}

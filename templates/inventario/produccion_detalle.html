@@ -1,97 +1,257 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-5">
+  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=prod-2">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url ruta_lista %}">Volver a producción</a>
-    {% if es_administradora %}
-      <a class="ui-boton ui-boton--navegacion" href="{% url 'pedido_gestion' pedido.codigo %}">Ver el pedido</a>
-    {% endif %}
-  </p>
-  <dl class="ficha">
-    <div><dt>Estado</dt><dd><span class="estado estado--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></dd></div>
-    <div><dt>Fecha</dt><dd>{{ pedido.creada|date:"d-m-Y H:i" }}</dd></div>
-    <div><dt>Cliente</dt><dd>{{ pedido.nombre }}</dd></div>
-    {% if consumo %}
-      <div><dt>Existencias</dt><dd>Descontadas el {{ consumo.creada|date:"d-m-Y H:i" }}. No se vuelven a descontar.</dd></div>
-    {% else %}
-      <div><dt>Existencias</dt><dd>Todavía no hay descuento. Si falta receta o stock, el avance se detiene.</dd></div>
-    {% endif %}
-  </dl>
-  <p>Responsable: {% if pedido.responsable %}{{ pedido.responsable.get_full_name|default:pedido.responsable.username }}{% else %}Sin asignar{% endif %}</p>
-  {% if es_administradora %}
-    <form class="panel-form formulario-amplio" method="post">
-      {% csrf_token %}
-      <input type="hidden" name="accion" value="asignar">
-      <label for="id_responsable">Asignar trabajo</label>
-      <select class="entrada" id="id_responsable" name="responsable">
-        <option value="">Sin asignar</option>
-        {% for ayudante in ayudantes %}<option value="{{ ayudante.pk }}" {% if pedido.responsable_id == ayudante.pk %}selected{% endif %}>{{ ayudante.get_full_name|default:ayudante.username }}</option>{% endfor %}
-      </select>
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit">Guardar asignación</button>
-    </form>
-  {% endif %}
-  {% if es_administradora and not consumo %}<p class="ayuda">Al iniciar la preparación se descuentan los insumos de las recetas según las unidades del pedido. Si falta receta o existencia, el pedido no avanza y no se aplica ningún descuento. <a href="{% url 'inventario_recetas' %}">Revisar recetas</a></p>{% endif %}
-  <h2>Productos y cantidades solicitadas</h2>
-  {% if pedido.estado == "listo" or pedido.estado == "entregado" %}<p class="ayuda">Preparación finalizada. Estos son los productos preparados; los insumos no se descuentan otra vez.</p>{% endif %}
-  <div class="tabla-marco">
-    <table class="tabla-panel">
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th>Detalle</th>
-          <th>Cantidad</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for linea in pedido.lineas.all %}
-          <tr>
-            <td data-etiqueta="Producto">{{ linea.nombre_producto }}</td>
-            <td data-etiqueta="Detalle">{{ linea.detalle|default:"—" }}</td>
-            <td data-etiqueta="Cantidad">{{ linea.cantidad }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <section aria-labelledby="titulo-insumos-descontados">
-    <h2 id="titulo-insumos-descontados">Insumos descontados</h2>
-    {% if consumo %}<p>Fecha del consumo: {{ consumo.creada|date:"d-m-Y H:i" }}. Este registro se conserva al marcar Listo o Entregado.</p>{% endif %}
-    {% if insumos_descontados %}
-      <p class="ayuda">Cantidades efectivamente descontadas según los movimientos de inventario; no se recalculan desde la receta actual.</p>
-      <div class="tabla-marco"><table class="tabla-panel"><thead><tr><th>Insumo</th><th>Cantidad descontada</th><th>Unidad</th><th>Fecha del movimiento</th></tr></thead><tbody>
-        {% for item in insumos_descontados %}<tr><td data-etiqueta="Insumo">{{ item.movimiento.insumo.nombre }}</td><td data-etiqueta="Cantidad descontada">{{ item.cantidad }}</td><td data-etiqueta="Unidad">{{ item.movimiento.insumo.unidad }}</td><td data-etiqueta="Fecha del movimiento">{{ item.movimiento.creada|date:"d-m-Y H:i" }}</td></tr>{% endfor %}
-      </tbody></table></div>
-    {% elif consumo %}<p class="mensaje-error">El pedido tiene una marca de consumo, pero no se encontraron sus movimientos. Administración debe revisar el historial de inventario.</p>
-    {% else %}<p>Aún no se han descontado ingredientes. El descuento se realiza una sola vez al iniciar En preparación, si hay recetas y existencias suficientes.</p>{% endif %}
-  </section>
-  <h2>Historial</h2>
-  <ol class="linea-tiempo">
-    {% for evento in pedido.eventos.all %}
-      <li>
-        <span>{{ evento.creada|date:"d-m-Y H:i" }}</span>
-        <strong>{{ evento.etiqueta_estado }}</strong>
-        {% if evento.usuario %}<span>por {{ evento.usuario.get_username }}</span>{% endif %}
-        {% if evento.nota %}<p>{{ evento.nota }}</p>{% endif %}
-      </li>
-    {% endfor %}
-  </ol>
-  {% if opciones %}
-    <h2>Registrar avance</h2>
-    <form class="panel-form formulario-amplio" method="post">
-      {% csrf_token %}
-      <div class="campo">
-        <label for="id_estado_produccion">Avance</label>
-        <select class="entrada" id="id_estado_produccion" name="estado">
-          {% for valor, etiqueta in opciones %}
-            <option value="{{ valor }}">{{ etiqueta }}</option>
+<div class="ficha-detalle prod-detalle">
+  <header class="ficha-detalle__cabecera">
+    <div>
+      <p class="ficha-detalle__migas">
+        <a href="{% url ruta_lista %}">Producción</a>
+        <span aria-hidden="true">›</span>
+        <span>{{ pedido.codigo }}</span>
+      </p>
+      <h1>{{ pedido.codigo }}</h1>
+      <p class="ficha-detalle__fecha">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+        {{ pedido.creada|date:"j M Y" }} · {{ pedido.creada|date:"H:i" }}
+      </p>
+    </div>
+    <span class="prod-badge prod-badge--{{ pedido.estado }}">{{ pedido.get_estado_display }}</span>
+  </header>
+
+  <div class="prod-detalle__cuerpo">
+    <div class="prod-detalle__col">
+      <section class="ficha-card">
+        <h2 class="prod-detalle__titulo-seccion">Progreso de producción</h2>
+        <ol class="prod-pasos">
+          {% for paso in pasos %}
+            <li class="prod-pasos__item{% if paso.hecho %} is-hecho{% endif %}{% if paso.activo %} is-activo{% endif %}">
+              <span class="prod-pasos__nodo" aria-hidden="true">
+                {% if paso.hecho or paso.activo and pedido.estado == "recibido" %}
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6.5 12.5 3.2 3.2 7.3-7.4"/></svg>
+                {% else %}
+                  {{ paso.numero }}
+                {% endif %}
+              </span>
+              <span class="prod-pasos__etiqueta">{{ paso.etiqueta }}</span>
+            </li>
           {% endfor %}
-        </select>
-      </div>
-      <div class="campo">
-        <label for="id_nota_produccion">Nota</label>
-        <textarea class="entrada" id="id_nota_produccion" name="nota" rows="3" maxlength="500"></textarea>
-      </div>
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit">Registrar avance</button>
-    </form>
-  {% endif %}
+        </ol>
+        <div class="prod-detalle__meta">
+          <p><span>Cliente</span><strong>{{ pedido.nombre }}</strong></p>
+          <p><span>Responsable</span><strong>{% if pedido.responsable %}{{ pedido.responsable.get_full_name|default:pedido.responsable.username }}{% else %}Sin asignar{% endif %}</strong></p>
+        </div>
+        {% if es_administradora %}
+          <a class="prod-detalle__enlace" href="{% url 'pedido_gestion' pedido.codigo %}">
+            Ver información del pedido
+            <span aria-hidden="true">↗</span>
+          </a>
+        {% endif %}
+      </section>
+
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Productos a preparar" %}
+        <ul class="prod-productos">
+          {% for linea in pedido.lineas.all %}
+            <li class="prod-productos__item">
+              <span class="prod-productos__icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+              </span>
+              <div>
+                <strong>{{ linea.nombre_producto }}</strong>
+                <span>{% if linea.detalle %}{{ linea.detalle }}{% elif linea.nombre_variante %}{{ linea.nombre_variante }}{% else %}Presentación principal{% endif %}</span>
+              </div>
+              <em>{{ linea.cantidad }} unidad{{ linea.cantidad|pluralize:"es" }}</em>
+            </li>
+          {% empty %}
+            <li class="prod-productos__vacio">No hay productos en este pedido.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      {% if disponibilidad and disponibilidad.filas and not consumo %}
+        <section class="ficha-card">
+          {% include "panel/_ficha_card_titulo.html" with icono="portapapeles" titulo="Disponibilidad de insumos" %}
+          <div class="prod-disponibilidad">
+            <table class="ficha-tabla">
+              <thead>
+                <tr>
+                  <th>Insumo</th>
+                  <th>Necesario</th>
+                  <th>Disponible</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for fila in disponibilidad.filas %}
+                  <tr>
+                    <td data-etiqueta="Insumo">{{ fila.nombre }}</td>
+                    <td data-etiqueta="Necesario">{{ fila.necesario_texto }}</td>
+                    <td data-etiqueta="Disponible">{{ fila.disponible_texto }}</td>
+                    <td data-etiqueta="Estado">
+                      <span class="prod-stock{% if fila.suficiente %} prod-stock--ok{% else %} prod-stock--malo{% endif %}">{{ fila.estado }}</span>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if not disponibilidad.ok and disponibilidad.mensaje %}
+            <p class="prod-alerta">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+              <span>
+                <strong>Existencias insuficientes</strong>
+                {{ disponibilidad.mensaje }}
+              </span>
+            </p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Insumos descontados" %}
+        {% if insumos_descontados %}
+          <div class="tabla-marco">
+            <table class="ficha-tabla">
+              <thead>
+                <tr>
+                  <th>Insumo</th>
+                  <th>Cantidad</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in insumos_descontados %}
+                  <tr>
+                    <td data-etiqueta="Insumo">{{ item.movimiento.insumo.nombre }}</td>
+                    <td data-etiqueta="Cantidad">{{ item.cantidad_texto }}</td>
+                    <td data-etiqueta="Fecha">{{ item.movimiento.creada|date:"j M Y · H:i" }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="prod-vacio">
+            <span class="prod-vacio__icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+            </span>
+            <strong>Sin movimientos de consumo</strong>
+            <p>Los insumos aparecerán aquí después de iniciar correctamente la preparación.</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="prod-detalle__col">
+      {% if es_administradora %}
+        <section class="ficha-card">
+          <header class="ficha-card__titulo">
+            <h2>Responsable de producción</h2>
+          </header>
+          <p class="ficha-card__intro">Asigna a la persona encargada de preparar este pedido.</p>
+          <form class="prod-asignacion" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="asignar">
+            <label class="visually-hidden" for="id_responsable">Responsable</label>
+            <select class="entrada" id="id_responsable" name="responsable">
+              <option value="">Sin asignar</option>
+              {% for ayudante in ayudantes %}
+                <option value="{{ ayudante.pk }}" {% if pedido.responsable_id == ayudante.pk %}selected{% endif %}>{{ ayudante.get_full_name|default:ayudante.username }}</option>
+              {% endfor %}
+            </select>
+            <button class="prod-asignacion__guardar" type="submit">Guardar asignación</button>
+          </form>
+        </section>
+      {% endif %}
+
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Recetas e inventario" %}
+        {% if consumo %}
+          <p class="prod-aviso prod-aviso--ok">Inventario descontado el {{ consumo.creada|date:"j M Y · H:i" }}.</p>
+          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>Realizado</strong></div>
+        {% elif disponibilidad and disponibilidad.mensaje and not disponibilidad.filas %}
+          <p class="prod-aviso prod-aviso--alerta">Validación pendiente</p>
+          <p class="ficha-card__nota">{{ disponibilidad.mensaje }}</p>
+          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>No realizado</strong></div>
+        {% else %}
+          <p class="prod-aviso prod-aviso--alerta">Validación pendiente</p>
+          <p class="ficha-card__nota">Se comprobarán las recetas y las existencias al iniciar la preparación.</p>
+          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>No realizado</strong></div>
+        {% endif %}
+        <a class="prod-detalle__enlace" href="{% url 'inventario_recetas' %}">Revisar recetas <span aria-hidden="true">↗</span></a>
+      </section>
+
+      {% if siguiente %}
+        <section class="ficha-card prod-avance">
+          <header class="prod-avance__cabecera">
+            <div>
+              <h2>{{ siguiente.titulo }}</h2>
+              <p>{{ siguiente.detalle }}</p>
+            </div>
+            <span class="prod-badge prod-badge--{{ pedido.estado }}">{{ siguiente.etiqueta }}</span>
+          </header>
+
+          {% if siguiente.valor %}
+            {% if pedido.estado == "recibido" and disponibilidad and not disponibilidad.ok %}
+              <button class="prod-avance__boton is-disabled" type="button" disabled>{{ siguiente.accion }}</button>
+              <a class="prod-detalle__enlace" href="{% url 'inventario_gestion' %}">Ir al inventario</a>
+            {% else %}
+              <form method="post" class="prod-avance__form">
+                {% csrf_token %}
+                <input type="hidden" name="estado" value="{{ siguiente.valor }}">
+                {% if pedido.estado == "recibido" %}
+                  <p class="prod-avance__siguiente">
+                    <span class="prod-avance__icono" aria-hidden="true">→</span>
+                    Siguiente estado: {{ siguiente.etiqueta }}
+                  </p>
+                  <label for="id_nota_produccion">Nota del avance (opcional)</label>
+                  <textarea class="entrada" id="id_nota_produccion" name="nota" rows="3" maxlength="500" placeholder="Agrega una observación sobre la preparación..."></textarea>
+                  <button class="prod-avance__boton" type="submit">{{ siguiente.accion }}</button>
+                  <p class="ficha-card__nota">El sistema comprobará las recetas y descontará los insumos correspondientes si se cumplen las condiciones.</p>
+                {% else %}
+                  <label class="visually-hidden" for="id_nota_produccion">Nota</label>
+                  <textarea class="entrada" id="id_nota_produccion" name="nota" rows="2" maxlength="500" placeholder="Nota opcional del avance..."></textarea>
+                  <button class="prod-avance__boton" type="submit">{{ siguiente.accion }}</button>
+                {% endif %}
+              </form>
+            {% endif %}
+          {% elif es_administradora %}
+            <a class="prod-avance__boton prod-avance__boton--secundario" href="{% url 'pedido_gestion' pedido.codigo %}">Ver pedido</a>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      <section class="ficha-card">
+        {% include "panel/_ficha_card_titulo.html" with icono="historial" titulo="Historial de producción" %}
+        <ol class="ficha-historial">
+          {% for evento in pedido.eventos.all %}
+            <li class="ficha-historial__item">
+              <div class="ficha-historial__meta">
+                <span>{{ evento.creada|date:"j M Y · H:i" }}</span>
+                {% if evento.usuario %}<span>{{ evento.usuario.get_username }}</span>{% endif %}
+              </div>
+              <strong>{{ evento.etiqueta_estado }}</strong>
+              {% if evento.nota %}<p>{{ evento.nota }}</p>{% endif %}
+            </li>
+          {% empty %}
+            <li class="ficha-card__vacio">Sin eventos registrados.</li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+  </div>
+
+  <p class="ficha-detalle__volver">
+    <a href="{% url ruta_lista %}">← Volver a producción</a>
+  </p>
+</div>
 {% endblock %}

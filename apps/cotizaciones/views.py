@@ -242,27 +242,80 @@ class ListaGestionView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
+        from datetime import datetime
+
+        from django.db.models import Count, Q
+
+        from apps.panel.demostracion import filtro_demo
+
         texto = " ".join((request.GET.get("q") or "").split())[:120]
         estado = (request.GET.get("estado") or "").strip()
-        from apps.panel.demostracion import filtro_demo
-        consulta = filtro_demo(Cotizacion.objects.prefetch_related("lineas"), request, "observaciones")
+        desde = (request.GET.get("desde") or "").strip()
+        hasta = (request.GET.get("hasta") or "").strip()
+        orden = (request.GET.get("orden") or "recientes").strip()
+        if orden not in ("recientes", "antiguas"):
+            orden = "recientes"
+
+        def _fecha(valor):
+            try:
+                return datetime.strptime(valor, "%Y-%m-%d").date()
+            except ValueError:
+                return None
+
+        fecha_desde = _fecha(desde)
+        fecha_hasta = _fecha(hasta)
+        base = filtro_demo(Cotizacion.objects.prefetch_related("lineas"), request, "observaciones")
+        totales = base.aggregate(
+            solicitadas=Count("id", filter=Q(estado=Cotizacion.Estado.SOLICITADA)),
+            en_revision=Count("id", filter=Q(estado=Cotizacion.Estado.EN_REVISION)),
+            confirmadas=Count("id", filter=Q(estado=Cotizacion.Estado.CONFIRMADA)),
+            total=Count("id"),
+        )
+        consulta = base
         if texto:
-            consulta = consulta.filter(nombre__icontains=texto)
+            consulta = consulta.filter(Q(nombre__icontains=texto) | Q(codigo__icontains=texto))
         if estado in Cotizacion.Estado.values:
             consulta = consulta.filter(estado=estado)
+        if fecha_desde:
+            consulta = consulta.filter(creada__date__gte=fecha_desde)
+        if fecha_hasta:
+            consulta = consulta.filter(creada__date__lte=fecha_hasta)
+        if orden == "antiguas":
+            consulta = consulta.order_by("creada", "id")
+        else:
+            consulta = consulta.order_by("-creada", "-id")
+        filtros = [
+            ("", "Todas"),
+            (Cotizacion.Estado.SOLICITADA, "Solicitadas"),
+            (Cotizacion.Estado.EN_REVISION, "En revisión"),
+            (Cotizacion.Estado.CONFIRMADA, "Confirmada"),
+            (Cotizacion.Estado.CONVERTIDA, "Convertidas"),
+            (Cotizacion.Estado.RECHAZADA, "Rechazada"),
+        ]
         return render(
             request,
             "cotizaciones/gestion_lista.html",
             {
                 "panel": _panel(
                     "Cotizaciones",
-                    "Solicitudes recibidas. El precio del catálogo no cambia al acordar un valor aquí.",
+                    "Gestiona las solicitudes y acuerdos de venta.",
                 ),
                 "cuenta": request.user,
                 "cotizaciones": consulta,
                 "busqueda": texto,
                 "estado": estado,
-                "estados": Cotizacion.Estado.choices,
+                "desde": desde if fecha_desde else "",
+                "hasta": hasta if fecha_hasta else "",
+                "orden": orden,
+                "filtros_estado": filtros,
+                "resumen_estados": {
+                    "solicitadas": totales["solicitadas"] or 0,
+                    "en_revision": totales["en_revision"] or 0,
+                    "confirmadas": totales["confirmadas"] or 0,
+                },
+                "total_registros": totales["total"] or 0,
+                "mostrando": consulta.count(),
+                "hay_filtros": bool(texto or estado or fecha_desde or fecha_hasta or orden == "antiguas"),
             },
         )
 
@@ -316,17 +369,37 @@ class DetalleGestionView(RequiereRolMixin, View):
         return redirect("cotizacion_gestion", codigo=cotizacion.codigo)
 
     def _render(self, request, cotizacion, precios, motivo):
+        lineas = list(cotizacion.lineas.all())
+        unidades = sum((linea.cantidad for linea in lineas), start=0)
+        mensajes = {
+            Cotizacion.Estado.CONVERTIDA: "Esta cotización ya fue convertida en un pedido.",
+            Cotizacion.Estado.CONFIRMADA: "Cotización confirmada. Puedes convertirla en pedido cuando corresponda.",
+            Cotizacion.Estado.RECHAZADA: "Esta cotización fue rechazada.",
+            Cotizacion.Estado.CANCELADA: "Esta cotización fue cancelada.",
+            Cotizacion.Estado.EN_REVISION: "Solicitud en proceso de gestión.",
+            Cotizacion.Estado.SOLICITADA: "Nueva solicitud recibida. Revisa productos y precios.",
+        }
         return _privada(render(
             request,
             "cotizaciones/gestion_detalle.html",
             {
-                "panel": _panel(cotizacion.codigo, "Revisa los productos y acuerda los precios antes de confirmar."),
+                "panel": _panel(
+                    "Detalle de cotización",
+                    "Revisa los productos y acuerda los precios antes de confirmar.",
+                ),
                 "cuenta": request.user,
                 "cotizacion": cotizacion,
                 "precios": precios,
                 "motivo": motivo,
                 "abierta": cotizacion.estado in Cotizacion.ABIERTAS,
                 "confirmada": cotizacion.estado == Cotizacion.Estado.CONFIRMADA,
+                "lineas": lineas,
+                "productos_count": len(lineas),
+                "unidades_count": unidades,
+                "mensaje_estado": mensajes.get(cotizacion.estado, ""),
+                "consulta_url": request.build_absolute_uri(
+                    reverse("cotizacion_consulta", args=[cotizacion.token])
+                ),
             },
         ))
 

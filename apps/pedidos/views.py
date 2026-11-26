@@ -32,26 +32,75 @@ class ListaPedidosView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
-        estado = (request.GET.get("estado") or "").strip()
+        from django.db.models import Count, Q
+
         from apps.panel.demostracion import filtro_demo
-        consulta = filtro_demo(Pedido.objects.select_related("cotizacion").prefetch_related("lineas"), request, "cotizacion__observaciones")
-        consulta = consulta.select_related("venta")
-        if request.GET.get("ventas") == "1":
-            consulta = consulta.filter(venta__isnull=False)
-            if request.GET.get("periodo") == "30":
-                ahora = timezone.now()
-                consulta = consulta.filter(venta__fecha__gte=ahora - timedelta(days=30), venta__fecha__lte=ahora)
+
+        texto = " ".join((request.GET.get("q") or "").split())[:120]
+        estado = (request.GET.get("estado") or "").strip()
+        ventas = (request.GET.get("ventas") or "").strip()
+        periodo = (request.GET.get("periodo") or "").strip()
+        if ventas not in ("", "0", "1"):
+            ventas = ""
+
+        base = filtro_demo(
+            Pedido.objects.select_related("cotizacion", "venta").prefetch_related("lineas"),
+            request,
+            "cotizacion__observaciones",
+        )
+        totales = base.aggregate(
+            recibidos=Count("id", filter=Q(estado=Pedido.Estado.RECIBIDO)),
+            en_preparacion=Count("id", filter=Q(estado=Pedido.Estado.EN_PREPARACION)),
+            listos=Count("id", filter=Q(estado=Pedido.Estado.LISTO)),
+            entregados=Count("id", filter=Q(estado=Pedido.Estado.ENTREGADO)),
+            total=Count("id"),
+        )
+
+        consulta = base
+        if texto:
+            consulta = consulta.filter(Q(nombre__icontains=texto) | Q(codigo__icontains=texto))
         if estado in Pedido.Estado.values:
             consulta = consulta.filter(estado=estado)
+        if ventas == "1":
+            consulta = consulta.filter(venta__isnull=False)
+            if periodo == "30":
+                ahora = timezone.now()
+                consulta = consulta.filter(
+                    venta__fecha__gte=ahora - timedelta(days=30),
+                    venta__fecha__lte=ahora,
+                )
+        elif ventas == "0":
+            consulta = consulta.filter(venta__isnull=True)
+
+        filtros = [
+            ("", "Todos"),
+            (Pedido.Estado.RECIBIDO, "Recibido"),
+            (Pedido.Estado.EN_PREPARACION, "En preparación"),
+            (Pedido.Estado.LISTO, "Listo"),
+            (Pedido.Estado.ENTREGADO, "Entregado"),
+            (Pedido.Estado.CANCELADO, "Cancelado"),
+        ]
         return render(
             request,
             "pedidos/gestion_lista.html",
             {
                 "panel": _panel("Pedidos", "Pedidos nacidos de una cotización confirmada."),
                 "cuenta": request.user,
-                "pedidos": consulta,
+                "pedidos": consulta.order_by("-creada", "-id"),
+                "busqueda": texto,
                 "estado": estado,
-                "estados": Pedido.Estado.choices,
+                "ventas": ventas,
+                "periodo": periodo if periodo == "30" else "",
+                "filtros_estado": filtros,
+                "resumen_estados": {
+                    "recibidos": totales["recibidos"] or 0,
+                    "en_preparacion": totales["en_preparacion"] or 0,
+                    "listos": totales["listos"] or 0,
+                    "entregados": totales["entregados"] or 0,
+                },
+                "total_registros": totales["total"] or 0,
+                "mostrando": consulta.count(),
+                "hay_filtros": bool(texto or estado or ventas),
             },
         )
 

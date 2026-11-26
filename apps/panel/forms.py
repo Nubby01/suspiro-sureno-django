@@ -28,18 +28,18 @@ class AyudanteForm(forms.Form):
         error_messages={"required": MENSAJE_APELLIDO},
     )
     apellido_materno = forms.CharField(
-        label=etiqueta_opcional("Apellido materno"),
+        label="Apellido materno",
         max_length=150,
         required=False,
-    )
-    email = forms.EmailField(
-        label="Correo electrónico",
-        error_messages={"required": "Completa el correo electrónico."},
     )
     telefono = forms.CharField(
         label="Teléfono",
         max_length=20,
         error_messages={"required": "Completa el teléfono."},
+    )
+    email = forms.EmailField(
+        label="Correo electrónico",
+        error_messages={"required": "Completa el correo electrónico."},
     )
     password1 = forms.CharField(
         label="Contraseña",
@@ -62,12 +62,24 @@ class AyudanteForm(forms.Form):
             "email": "email",
             "telefono": "tel",
         }
+        placeholders = {
+            "first_name": "Ej. María",
+            "apellido_paterno": "Ej. González",
+            "apellido_materno": "Opcional",
+            "telefono": "+56 9 1234 5678",
+            "email": "nombre@correo.cl",
+        }
         for nombre, campo in self.fields.items():
             campo.widget.attrs.setdefault("class", "entrada")
             if nombre in autocompletado:
                 campo.widget.attrs["autocomplete"] = autocompletado[nombre]
+            if nombre in placeholders:
+                campo.widget.attrs.setdefault("placeholder", placeholders[nombre])
         self.fields["telefono"].widget.attrs["inputmode"] = "tel"
         self.fields["email"].widget.attrs["inputmode"] = "email"
+        self.fields["password1"].help_text = (
+            "Utiliza al menos 8 caracteres y evita contraseñas comunes"
+        )
 
     def clean_first_name(self):
         return (self.cleaned_data.get("first_name") or "").strip()

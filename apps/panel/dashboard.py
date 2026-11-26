@@ -33,6 +33,8 @@ def dashboard_gestion():
         .values("variante_id", "nombre_producto", "nombre_variante")
         .annotate(unidades=Sum("cantidad")).order_by("-unidades", "nombre_producto", "variante_id")[:5])
     ventas = VentaPedido.objects.filter(pedido__in=pedidos, fecha__gte=desde, fecha__lte=ahora)
+    total_ingresos = ventas.aggregate(total=Sum("total"))["total"] or 0
+    cantidad_ventas = ventas.count()
     productos = list(
         LineaPedido.objects.filter(pedido_id__in=ventas.values("pedido_id"))
         .values("nombre_producto").annotate(unidades=Sum("cantidad"))
@@ -42,9 +44,12 @@ def dashboard_gestion():
     for producto in productos:
         producto["porcentaje"] = round(producto["unidades"] * 100 / maximo) if maximo else 0
     return {
-        "ventas": ventas.count(),
+        "ventas": cantidad_ventas,
         "preparados": preparados,
-        "ingresos": formato_clp(ventas.aggregate(total=Sum("total"))["total"] or 0),
+        "ingresos": formato_clp(total_ingresos),
+        "ticket_promedio": formato_clp(
+            (total_ingresos / cantidad_ventas) if cantidad_ventas else 0
+        ),
         "cotizaciones": Cotizacion.objects.exclude(criterio_demo("observaciones")).filter(
             creada__gte=desde, creada__lte=ahora,
         ).count(),

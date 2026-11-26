@@ -16,6 +16,6 @@
   --error: #9c2f2f;
 
   --fuente: "DM Sans", "Segoe UI", sans-serif;
-  --fuente-display: "DM Serif Display", Georgia, serif;
+  --fuente-display: var(--fuente);
   --radio: 15px;
 }

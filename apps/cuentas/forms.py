@@ -161,8 +161,10 @@ class DatosPersonalesForm(forms.Form):
         self.usuario = usuario
         super().__init__(*args, **kwargs)
         if not args and not kwargs.get("data"):
+            apellidos = (usuario.last_name or "").split(None, 1)
             self.initial.setdefault("first_name", usuario.first_name)
-            self.initial.setdefault("apellido_paterno", usuario.last_name)
+            self.initial.setdefault("apellido_paterno", apellidos[0] if apellidos else "")
+            self.initial.setdefault("apellido_materno", apellidos[1] if len(apellidos) > 1 else "")
             self.initial.setdefault("email", usuario.email)
             self.initial.setdefault("telefono", usuario.telefono)
         for campo in self.fields.values():

@@ -3,7 +3,7 @@
 
 {% block titulo %}Suspiro Sureño{% endblock %}
 {% block estilos_extra %}
-  <link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=inicio-secciones-whatsapp">
+  <link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=limpieza-1">
 {% endblock %}
 
 {% block cuerpo %}
@@ -39,6 +39,12 @@
       </div>
     </section>
 
+    <section class="seccion pasos-inicio" aria-label="Cómo pedir">
+      <div class="ancho">
+        {% include "core/_pasos_pedido.html" %}
+      </div>
+    </section>
+
     <section class="seccion categorias" aria-labelledby="titulo-categorias">
       <div class="ancho">
         <header class="seccion__intro">
@@ -64,17 +70,17 @@
           <article class="inicio-foto">
             <img src="{% static 'imagenes/piedelimoninicio.png' %}" alt="Pie de limón" width="800" height="900">
             <h3>Pie de limón</h3>
-            <a class="boton boton--contorno ui-boton ui-boton--contorno" href="{% url 'catalogo' %}#categoria-pies-y-kuchenes">Ver en el catálogo</a>
+            <a class="boton boton--relleno ui-boton" href="{% url 'catalogo' %}#categoria-pies-y-kuchenes">Ver en el catálogo</a>
           </article>
           <article class="inicio-foto">
             <img src="{% static 'imagenes/alfajorinicio.png' %}" alt="Alfajor" width="800" height="800">
             <h3>Alfajores</h3>
-            <a class="boton boton--contorno ui-boton ui-boton--contorno" href="{% url 'catalogo' %}#categoria-alfajores">Ver en el catálogo</a>
+            <a class="boton boton--relleno ui-boton" href="{% url 'catalogo' %}#categoria-alfajores">Ver en el catálogo</a>
           </article>
           <article class="inicio-foto">
             <img src="{% static 'imagenes/rollosinicio.png' %}" alt="Rollos dulces" width="800" height="800">
             <h3>Rollos</h3>
-            <a class="boton boton--contorno ui-boton ui-boton--contorno" href="{% url 'catalogo' %}#categoria-rollos-dulces">Ver en el catálogo</a>
+            <a class="boton boton--relleno ui-boton" href="{% url 'catalogo' %}#categoria-rollos-dulces">Ver en el catálogo</a>
           </article>
         </div>
       </div>

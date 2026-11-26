@@ -2,50 +2,182 @@
 {% load interfaz %}
 {% load static %}
 
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=editar-tabs-3">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_interno' %}">Volver al listado</a>
-    {% if producto %}
-      <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_variantes' producto.id %}">Variantes y precios</a>
-      <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_galeria' producto.id %}">Galería</a>
-    {% endif %}
-  </p>
+{% if producto %}
+  <div class="producto-editar">
+    <header class="producto-editar__cabecera">
+      <div class="producto-editar__titulos">
+        <p class="producto-editar__migas">
+          <a href="{% url 'catalogo_interno' %}">Catálogo</a>
+          <span aria-hidden="true">/</span>
+          Editar producto
+        </p>
+        <h1>{{ producto.nombre }}</h1>
+      </div>
+    </header>
 
-  {% if producto %}
-    <p>Precio de la variante predeterminada: {{ precio_texto }}. Se cambia en Variantes y precios.</p>
-    {% if foto.imagen %}
-      <img
-        class="interno__portada"
-        src="{% static foto.imagen %}"
-        alt="{{ foto.imagen_alt }}"
-        width="{{ foto.imagen_ancho }}"
-        height="{{ foto.imagen_alto }}"
-      >
-    {% endif %}
-  {% endif %}
+    {% include "panel/_catalogo_pestanas.html" %}
 
-  <form class="panel-form formulario-amplio" method="post" novalidate>
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="mensaje-error" role="alert">{{ form.non_field_errors }}</div>
-    {% endif %}
-    {% for campo in form %}
-      <div class="campo {% if campo.widget_type == 'checkbox' %}campo--casilla{% endif %}">
-        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo|campo_ui }}
-        {% if campo.help_text %}
-          <p class="ayuda">{{ campo.help_text }}</p>
-        {% endif %}
-        {% if campo.errors %}
+    <form id="form-producto" class="producto-editar__form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="mensaje-error" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <section class="producto-editar__tarjeta">
+        <h2>Información general</h2>
+        <div class="producto-editar__campos">
+          <div class="campo">
+            <label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}{% if form.nombre.field.required %} <span class="req">*</span>{% endif %}</label>
+            {{ form.nombre|campo_ui }}
+            {% if form.nombre.errors %}
+              <ul class="errorlist" role="alert">{% for error in form.nombre.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ form.categoria.id_for_label }}">{{ form.categoria.label }}{% if form.categoria.field.required %} <span class="req">*</span>{% endif %}</label>
+            {{ form.categoria|campo_ui }}
+            {% if form.categoria.errors %}
+              <ul class="errorlist" role="alert">{% for error in form.categoria.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+          </div>
+          <div class="campo campo--ancho">
+            <label for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+            {{ form.descripcion|campo_ui }}
+            {% if form.descripcion.errors %}
+              <ul class="errorlist" role="alert">{% for error in form.descripcion.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="producto-editar__tarjeta producto-editar__foto-principal">
+        <h2>Fotografía principal</h2>
+        <div class="producto-editar__foto-fila">
+          <div class="producto-editar__foto-mini">
+            {% if foto.imagen %}
+              <img src="{% static foto.imagen %}" alt="{{ foto.imagen_alt }}" width="72" height="72">
+            {% else %}
+              <span class="producto-editar__foto-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5.5-5.5L7 19"/></svg>
+              </span>
+            {% endif %}
+          </div>
+          <div class="producto-editar__foto-meta">
+            <strong>{% if foto.imagen %}Imagen actual{% else %}Sin fotografía{% endif %}</strong>
+            <span>Fotografía del catálogo público</span>
+          </div>
+          <button class="ui-boton ui-boton--contorno producto-editar__foto-cambiar" type="button" data-abrir-foto>
+            Cambiar fotografía
+          </button>
+        </div>
+        <div class="producto-editar__foto-panel" data-foto-panel hidden>
+          {% include "panel/_selector_fotografia.html" %}
+        </div>
+        {% if form.referencia_imagen.errors or form.imagen_archivo.errors %}
           <ul class="errorlist" role="alert">
-            {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
+            {% for error in form.referencia_imagen.errors %}<li>{{ error }}</li>{% endfor %}
+            {% for error in form.imagen_archivo.errors %}<li>{{ error }}</li>{% endfor %}
           </ul>
         {% endif %}
+      </section>
+
+      <section class="producto-editar__tarjeta producto-editar__visibilidad">
+        <label class="producto-editar__interruptor" for="{{ form.activo.id_for_label }}">
+          <span class="producto-editar__interruptor-texto">
+            <strong>{{ form.activo.label }}</strong>
+            <span>Desactivar conserva el historial del producto.</span>
+          </span>
+          {{ form.activo }}
+          <span class="producto-editar__switch" aria-hidden="true"></span>
+        </label>
+        {% if form.activo.errors %}
+          <ul class="errorlist" role="alert">{% for error in form.activo.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+
+      <div class="producto-editar__pie">
+        <a class="ui-boton ui-boton--neutral" href="{% url 'catalogo_interno' %}">Cancelar</a>
+        <button class="ui-boton ui-boton--principal" type="submit">{{ enviar }}</button>
       </div>
-    {% endfor %}
-    <button class="panel-enviar ui-boton" type="submit">{{ enviar }}</button>
-  </form>
-  {% if producto %}
-    {% include "panel/_recetas_producto.html" %}
-  {% endif %}
+    </form>
+  </div>
+{% else %}
+  <div class="producto-editar producto-editar--nuevo">
+    <header class="producto-editar__cabecera">
+      <div class="producto-editar__titulos">
+        <p class="producto-editar__migas">
+          <a href="{% url 'catalogo_interno' %}">Catálogo</a>
+          <span aria-hidden="true">/</span>
+          Nuevo producto
+        </p>
+        <h1>Nuevo producto</h1>
+      </div>
+    </header>
+    <form id="form-producto" class="producto-editar__form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="mensaje-error" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <section class="producto-editar__tarjeta">
+        <h2>Información general</h2>
+        <div class="producto-editar__campos">
+          {% for campo in form %}
+            {% if campo.name != "imagen_archivo" and campo.name != "referencia_imagen" and campo.name != "activo" %}
+              <div class="campo {% if campo.name == 'descripcion' %}campo--ancho{% endif %}">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo|campo_ui }}
+                {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
+                {% if campo.errors %}<ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      <section class="producto-editar__tarjeta">
+        <h2>Fotografía principal</h2>
+        {% include "panel/_selector_fotografia.html" %}
+      </section>
+      <section class="producto-editar__tarjeta producto-editar__visibilidad">
+        <label class="producto-editar__interruptor" for="{{ form.activo.id_for_label }}">
+          <span class="producto-editar__interruptor-texto">
+            <strong>{{ form.activo.label }}</strong>
+            <span>Desactivar conserva el historial del producto.</span>
+          </span>
+          {{ form.activo }}
+          <span class="producto-editar__switch" aria-hidden="true"></span>
+        </label>
+      </section>
+      <div class="producto-editar__pie">
+        <a class="ui-boton ui-boton--neutral" href="{% url 'catalogo_interno' %}">Cancelar</a>
+        <button class="ui-boton ui-boton--principal" type="submit">{{ enviar }}</button>
+      </div>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/selector-fotografia.js' %}?v=2"></script>
+  <script>
+  (function () {
+    var boton = document.querySelector("[data-abrir-foto]");
+    var panel = document.querySelector("[data-foto-panel]");
+    if (!boton || !panel) return;
+    boton.addEventListener("click", function () {
+      var cerrado = panel.hasAttribute("hidden");
+      if (cerrado) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "");
+      boton.textContent = cerrado ? "Ocultar selector" : "Cambiar fotografía";
+    });
+  })();
+  </script>
 {% endblock %}

@@ -60,6 +60,7 @@ body:has(.cuenta-pagina) {
   color: var(--chocolate);
   font-family: var(--fuente-display);
   font-size: 1.35rem;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -105,7 +106,7 @@ body:has(.cuenta-pagina) {
 .cuenta-pagina h2 {
   margin: 0;
   font-family: var(--fuente-display);
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.12;
 }

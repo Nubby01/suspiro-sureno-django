@@ -8,11 +8,24 @@ from urllib.parse import quote
 
 NOMBRE = "Suspiro Sureño"
 DESCRIPCION = "Repostería artesanal hecha con dedicación."
-WHATSAPP_VISIBLE = os.environ.get("NEGOCIO_WHATSAPP_VISIBLE", "")
-WHATSAPP_NUMERO = os.environ.get("NEGOCIO_WHATSAPP_NUMERO", "")
-CORREO = os.environ.get("NEGOCIO_CORREO", "")
-INSTAGRAM = os.environ.get("NEGOCIO_INSTAGRAM", "")
-FACEBOOK = os.environ.get("NEGOCIO_FACEBOOK", "")
+
+
+def _dato(nombre, defecto=""):
+    valor = os.environ.get(nombre)
+    if valor is None or not str(valor).strip():
+        return defecto
+    return str(valor).strip()
+
+
+WHATSAPP_VISIBLE = _dato("NEGOCIO_WHATSAPP_VISIBLE", "+56 9 7757 8486")
+WHATSAPP_NUMERO = _dato("NEGOCIO_WHATSAPP_NUMERO", "56977578486")
+TELEFONO = _dato("NEGOCIO_TELEFONO", "+56977578486")
+CORREO = _dato("NEGOCIO_CORREO", "")
+INSTAGRAM = _dato("NEGOCIO_INSTAGRAM", "https://www.instagram.com/suspiro_sureno/")
+FACEBOOK = _dato(
+    "NEGOCIO_FACEBOOK",
+    "https://www.facebook.com/profile.php?id=61561896855649",
+)
 
 
 def mensaje_whatsapp(codigo=None, lineas=None):
@@ -47,6 +60,8 @@ def datos_publicos():
         "whatsapp_visible": WHATSAPP_VISIBLE,
         "whatsapp": f"https://wa.me/{WHATSAPP_NUMERO}" if WHATSAPP_NUMERO else "",
         "whatsapp_consulta": url_whatsapp(),
+        "telefono": TELEFONO,
+        "telefono_url": f"tel:{TELEFONO}" if TELEFONO else "",
         "correo": CORREO,
         "correo_url": f"mailto:{CORREO}" if CORREO else "",
         "instagram": INSTAGRAM,

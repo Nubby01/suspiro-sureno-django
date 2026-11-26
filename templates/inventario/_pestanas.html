@@ -1,0 +1,22 @@
+<nav class="inv-pestanas" aria-label="Secciones de inventario">
+  <a
+    class="inv-pestanas__opcion{% if pestana_inventario == 'existencias' %} is-activa{% endif %}"
+    href="{% url 'inventario_gestion' %}"
+    {% if pestana_inventario == "existencias" %}aria-current="page"{% endif %}
+  >Existencias</a>
+  <a
+    class="inv-pestanas__opcion{% if pestana_inventario == 'movimientos' %} is-activa{% endif %}"
+    href="{% url 'inventario_movimientos' %}"
+    {% if pestana_inventario == "movimientos" %}aria-current="page"{% endif %}
+  >Movimientos</a>
+  <a
+    class="inv-pestanas__opcion{% if pestana_inventario == 'consumos' %} is-activa{% endif %}"
+    href="{% url 'inventario_consumos' %}"
+    {% if pestana_inventario == "consumos" %}aria-current="page"{% endif %}
+  >Insumos utilizados</a>
+  <a
+    class="inv-pestanas__opcion{% if pestana_inventario == 'recetas' %} is-activa{% endif %}"
+    href="{% url 'inventario_recetas' %}"
+    {% if pestana_inventario == "recetas" %}aria-current="page"{% endif %}
+  >Recetas</a>
+</nav>

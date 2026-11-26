@@ -74,6 +74,22 @@ class VentasStockTests(TestCase):
         self.assertEqual(dashboard_gestion()["ventas"], 0)
         self.assertEqual(dashboard_gestion()["ingresos"], "$0")
 
+    def test_listo_solo_permite_entregado_y_no_cancelar(self):
+        self.insumo = self._insumo()
+        self._entrada(self.insumo, "100")
+        self._receta(cantidad="10")
+        pedido = self._pedido(cantidad=1)
+        cambiar_estado(pedido=pedido, estado="en_preparacion", usuario=self.administradora)
+        cambiar_estado(pedido=pedido, estado="listo", usuario=self.administradora)
+        with self.assertRaises(ValidationError) as bloqueo:
+            cambiar_estado(pedido=pedido, estado="cancelado", usuario=self.administradora, nota="Ya no.")
+        self.assertIn("no se puede cancelar", str(bloqueo.exception).lower())
+        cambiar_estado(pedido=pedido, estado="entregado", usuario=self.administradora)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, "entregado")
+        with self.assertRaises(ValidationError):
+            cambiar_estado(pedido=pedido, estado="cancelado", usuario=self.administradora, nota="Tarde.")
+
     def test_migracion_historial_y_fallback_sin_alterar_stock(self):
         recibido = self._pedido()
         entregado = self._pedido()

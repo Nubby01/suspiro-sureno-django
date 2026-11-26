@@ -1,89 +1,155 @@
 {% extends "cuentas/_pagina.html" %}
-{% load interfaz %}
 {% load static %}
 
 {% block titulo %}Cotización · Suspiro Sureño{% endblock %}
 {% block clase_pagina %}cuenta-pagina--cotizar{% endblock %}
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/cotizacion-publica.css' %}?v=limpieza-1">
+{% endblock %}
 
 {% block cuenta %}
-  <header class="cuenta-intro">
-    <p class="kicker">Cotización</p>
-    <h1>Solicitar cotización</h1>
-    <p>No hace falta una cuenta. Los precios pendientes se confirman antes de crear un pedido. No hay pago en línea.</p>
+  <a class="coti-volver" href="{% url 'catalogo' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="coti-volver__corto">Volver al catálogo</span>
+    <span class="coti-volver__largo">Seguir explorando el catálogo</span>
+  </a>
+
+  <header class="coti-intro">
+    <p class="kicker">Tu selección</p>
+    <h1>Tu cotización</h1>
+    <p class="coti-intro__largo">Estás a un paso de disfrutar nuestros dulces. Revisa tu selección y envíanos tus datos para confirmar disponibilidad y precio.</p>
+    <p class="coti-intro__corto">Revisa tu selección antes de enviarla.</p>
   </header>
 
   {% if lineas %}
-    <div class="cotizacion-layout">
-      <div class="cotizacion-principal">
-        <section aria-labelledby="titulo-productos">
-          <h2 id="titulo-productos">Productos seleccionados</h2>
-          {% for linea in lineas %}
-            <article class="linea-cotizacion">
-              {% if linea.imagen %}
-                <img src="{% static linea.imagen %}" alt="{{ linea.imagen_alt }}" width="96" height="96">
-              {% endif %}
-              <div>
-                <h3>{{ linea.nombre }}</h3>
-                {% if linea.variante %}<p>{{ linea.variante }}</p>{% endif %}
-                {% if linea.detalle %}<p>{{ linea.detalle }}</p>{% endif %}
-                <p>Precio {{ linea.precio }}</p>
-                <p>Subtotal {{ linea.importe }}</p>
-                <form method="post" class="linea-cotizacion__acciones">
-                  {% csrf_token %}
-                  <input type="hidden" name="accion" value="actualizar">
-                  <input type="hidden" name="indice" value="{{ linea.indice }}">
-                  <label for="cantidad-{{ linea.indice }}">{{ linea.cantidad_etiqueta }}
-                    <input id="cantidad-{{ linea.indice }}" type="number" name="cantidad" min="1" max="99" value="{{ linea.cantidad }}" required>
-                  </label>
-                  <button class="boton-cuenta boton-cuenta--secundario ui-boton ui-boton--contorno" type="submit">Actualizar cantidad</button>
-                  <button class="boton-cuenta boton-cuenta--aviso ui-boton ui-boton--aviso" type="submit" name="quitar" value="1">Quitar producto</button>
-                </form>
-              </div>
-            </article>
-          {% endfor %}
+    <div class="coti-layout">
+      <div class="coti-principal">
+        <section class="coti-card" aria-labelledby="titulo-productos">
+          <div class="coti-card__cabeza">
+            <h2 id="titulo-productos">Productos seleccionados</h2>
+            <p class="coti-card__conteo">{{ resumen.presentaciones }} producto{{ resumen.presentaciones|pluralize:"s" }}</p>
+          </div>
+          <ul class="coti-lineas">
+            {% for linea in lineas %}
+              <li class="coti-linea">
+                {% if linea.imagen %}
+                  <img class="coti-linea__foto" src="{% static linea.imagen %}" alt="{{ linea.imagen_alt }}" width="96" height="96">
+                {% else %}
+                  <div class="coti-linea__foto coti-linea__foto--vacia" aria-hidden="true"></div>
+                {% endif %}
+                <div class="coti-linea__cuerpo">
+                  <div class="coti-linea__textos">
+                    <h3>{{ linea.nombre }}</h3>
+                    {% if linea.detalle %}
+                      <p class="coti-linea__meta">{% if linea.detalle|slice:":6" != "Revisa" %}Sabor: {% endif %}{{ linea.detalle }}</p>
+                    {% elif linea.variante %}
+                      <p class="coti-linea__meta">{{ linea.variante }}</p>
+                    {% endif %}
+                    <p class="coti-linea__unitario">{{ linea.precio }} c/u</p>
+                  </div>
+                  <p class="coti-linea__importe">{{ linea.importe }}</p>
+                  <form method="post" class="coti-linea__acciones" data-coti-linea>
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="actualizar">
+                    <input type="hidden" name="indice" value="{{ linea.indice }}">
+                    <div class="coti-stepper" data-stepper>
+                      <button type="button" class="coti-stepper__btn" data-stepper-menos aria-label="Quitar una">−</button>
+                      <input id="cantidad-{{ linea.indice }}" type="number" name="cantidad" min="1" max="99" value="{{ linea.cantidad }}" required aria-label="{{ linea.cantidad_etiqueta }}">
+                      <button type="button" class="coti-stepper__btn" data-stepper-mas aria-label="Agregar una">+</button>
+                    </div>
+                    <button
+                      class="coti-quitar"
+                      type="submit"
+                      name="quitar"
+                      value="1"
+                      data-confirm="1"
+                      data-confirm-accion="quitar"
+                      data-confirm-titulo="¿Quitar producto?"
+                      data-confirm-nombre="{{ linea.nombre }}"
+                      data-confirm-detalle="Se quitará {{ linea.nombre }} de tu cotización. Podrás volver a agregarlo desde el catálogo."
+                      data-confirm-aviso=""
+                      data-confirm-etiqueta="Quitar producto"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 8h8l-.7 11.2a1.2 1.2 0 0 1-1.2 1.1H9.9a1.2 1.2 0 0 1-1.2-1.1L8 8Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 8h11M10 8V6.6A1.6 1.6 0 0 1 11.6 5h.8A1.6 1.6 0 0 1 14 6.6V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                      Quitar producto
+                    </button>
+                  </form>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
         </section>
 
-        <form id="envio-cotizacion" class="cuenta-tarjeta cotizacion-contacto" method="post" novalidate>
+        <form id="envio-cotizacion" class="coti-card coti-contacto" method="post" novalidate>
           {% csrf_token %}
           <h2>Datos de contacto</h2>
           {% if formulario.non_field_errors %}
             <div class="mensaje-error" role="alert">{{ formulario.non_field_errors }}</div>
           {% endif %}
-          {% for campo in formulario %}
-            <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-              <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-              {{ campo|campo_ui }}
-              {% if campo.errors %}
-                <ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>
-              {% endif %}
-            </div>
-          {% endfor %}
+          <div class="coti-campos">
+            {% for campo in formulario %}
+              <div class="coti-campo">
+                <label for="{{ campo.id_for_label }}">
+                  {{ campo.label }}{% if campo.field.required %}<span class="coti-req" aria-hidden="true"> *</span>{% elif campo.name == 'observaciones' %} <span class="coti-opcional">(opcional)</span>{% endif %}
+                </label>
+                {{ campo }}
+                {% if campo.errors %}
+                  <ul class="errorlist" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
         </form>
       </div>
 
-      <aside class="cotizacion-resumen" aria-labelledby="titulo-resumen">
-        <h2 id="titulo-resumen">Resumen</h2>
-          <p class="ayuda">Si eliges una caja, la cantidad indica cajas completas, no sus unidades interiores.</p>
-        <p>Líneas seleccionadas: {{ resumen.presentaciones }}. Presentaciones solicitadas: {{ resumen.piezas }}.</p>
-        {% if resumen.subtotal %}
-          <p>Subtotal con precio conocido: {{ resumen.subtotal }}</p>
-        {% endif %}
+      <aside class="coti-resumen" aria-labelledby="titulo-resumen">
+        <h2 id="titulo-resumen"><span class="coti-resumen__titulo-largo">Resumen de cotización</span><span class="coti-resumen__titulo-corto">Resumen</span></h2>
+        <dl class="coti-resumen__lista coti-resumen__lista--desktop">
+          <div><dt>Productos</dt><dd>{{ resumen.presentaciones }}</dd></div>
+          <div><dt>Cantidad</dt><dd>{{ resumen.piezas }}</dd></div>
+          {% if resumen.subtotal %}
+            <div><dt>Subtotal</dt><dd>{{ resumen.subtotal }}</dd></div>
+          {% endif %}
+        </dl>
+        <dl class="coti-resumen__lista coti-resumen__lista--movil">
+          {% if resumen.subtotal %}
+            <div><dt>Subtotal</dt><dd>{{ resumen.subtotal }}</dd></div>
+          {% endif %}
+        </dl>
         {% if resumen.pendientes %}
-          <p>{{ resumen.pendientes }} producto{{ resumen.pendientes|pluralize:"s" }} con precio pendiente.</p>
-          <p><strong>Total pendiente de confirmación</strong></p>
+          <p class="coti-resumen__aviso">{{ resumen.pendientes }} producto{{ resumen.pendientes|pluralize:"s" }} con precio pendiente.</p>
+          <p class="coti-resumen__total"><span>Total estimado</span><strong>Por confirmar</strong></p>
         {% elif resumen.total %}
-          <p>Total estimado <strong>{{ resumen.total }}</strong></p>
+          <p class="coti-resumen__total"><span class="coti-resumen__total-largo">Total</span><span class="coti-resumen__total-corto">Total estimado</span><strong>{{ resumen.total }}</strong></p>
         {% endif %}
-        <button class="boton-cuenta ui-boton" type="submit" form="envio-cotizacion">Enviar cotización</button>
-{% if whatsapp_url %}        <a class="boton-cuenta boton-cuenta--secundario ui-boton ui-boton--whatsapp" href="{{ whatsapp_url }}" rel="noopener noreferrer">Consultar por WhatsApp</a>{% endif %}
-        <p class="ayuda">WhatsApp se abre para que confirmes el envío. La cotización solo queda guardada con «Enviar cotización».</p>
+        <button class="coti-enviar" type="submit" form="envio-cotizacion">
+          Enviar cotización
+        </button>
+        <p class="coti-resumen__nota coti-resumen__nota--largo">Al enviar guardamos tu solicitud. Luego podrás consultarla con el enlace que te mostramos.</p>
+        <p class="coti-resumen__nota coti-resumen__nota--corto">No necesitas una cuenta ni realizar un pago.</p>
+        <ul class="coti-sellos">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 12.2 10.7 14.7 15.8 9.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Sin pagos en línea
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 18.8c1.3-2.8 3.3-4.2 6.2-4.2s4.9 1.4 6.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            No necesitas registrarte
+          </li>
+        </ul>
       </aside>
     </div>
   {% else %}
-    <section class="estado-vacio">
+    <section class="coti-vacio">
       <h2>La cotización está vacía</h2>
       <p>Elige un dulce del catálogo para armar tu solicitud.</p>
-      <a class="boton-cuenta ui-boton" href="{% url 'catalogo' %}">Explorar catálogo</a>
+      <a class="coti-enviar coti-enviar--enlace" href="{% url 'catalogo' %}">Explorar catálogo</a>
     </section>
   {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/cotizacion-publica.js' %}?v=coti-2"></script>
 {% endblock %}

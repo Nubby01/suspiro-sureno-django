@@ -4,7 +4,7 @@
 {% block titulo %}{{ producto.nombre }} · Suspiro Sureño{% endblock %}
 {% block descripcion %}{{ producto.nombre }}. El precio se consulta.{% endblock %}
 {% block estilos_extra %}
-  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}?v=b13-final">
+  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}?v=ficha-mock-1">
 {% endblock %}
 
 {% block cuerpo %}
@@ -78,7 +78,7 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/catalogo.js' %}?v=b13-final"></script>
+  <script src="{% static 'js/catalogo.js' %}?v=ficha-mock-1"></script>
   {% if sabores %}
     <script src="{% static 'js/sabores.js' %}"></script>
   {% endif %}

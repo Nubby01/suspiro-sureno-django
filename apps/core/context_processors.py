@@ -13,9 +13,8 @@ def navegacion(request):
     contador = sum(x["cantidad"] for x in seleccionadas)
     from apps.cuentas.models import Usuario
     usuario = getattr(request, "user", None)
-    demo_filtro = bool(usuario and usuario.is_authenticated and (usuario.is_superuser or usuario.rol == Usuario.Rol.ADMINISTRADORA) and nombre in ("cotizaciones_gestion", "pedidos_gestion", "inventario_gestion", "produccion_gestion", "catalogo_interno", "clientes_gestion", "personal"))
     alertas_inventario = None
     if usuario and usuario.is_authenticated and (usuario.is_superuser or usuario.rol == Usuario.Rol.ADMINISTRADORA):
         from apps.panel.alertas import insumos_con_alerta
         alertas_inventario = insumos_con_alerta()
-    return {"alertas_inventario": alertas_inventario, "enlaces_nav": enlaces_disponibles(), "negocio": datos_publicos(), "seccion_panel": seccion_activa(nombre), "contador_cotizacion": contador, "lineas_cotizacion": len(seleccionadas), "demo_filtro": demo_filtro, "incluir_demo": request.GET.get("incluir_demo") == "1"}
+    return {"alertas_inventario": alertas_inventario, "enlaces_nav": enlaces_disponibles(), "negocio": datos_publicos(), "seccion_panel": seccion_activa(nombre), "contador_cotizacion": contador, "lineas_cotizacion": len(seleccionadas)}

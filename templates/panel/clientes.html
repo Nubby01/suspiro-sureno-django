@@ -1,44 +1,190 @@
 {% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <form class="interno-filtros" method="get" role="search">
-    {% if incluir_demo %}<input type="hidden" name="incluir_demo" value="1">{% endif %}
-    <div class="interno-filtros__campo">
-      <label for="id_q">Buscar por nombre o correo</label>
-      <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120">
+<div class="cli-panel">
+  <header class="cli-panel__cabecera">
+    <div>
+      <p class="cli-panel__kicker">Administración / Clientes</p>
+      <h1>Clientes</h1>
+      <p class="cli-panel__intro">Consulta las cuentas registradas.</p>
     </div>
-    <button class="interno-filtros__buscar ui-boton" type="submit">Buscar</button>
-  </form>
-  {% if clientes %}
-    <div class="tabla-marco">
-      <table class="tabla-panel">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Teléfono</th>
-            <th>Estado</th>
-            <th>Registro</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for cliente in clientes %}
-            <tr>
-              <td data-etiqueta="Nombre">{{ cliente.get_full_name|default:"Sin nombre" }}</td>
-              <td data-etiqueta="Correo">{{ cliente.email }}</td>
-              <td data-etiqueta="Teléfono">{% if cliente.telefono %}{{ cliente.telefono }}{% else %}Sin teléfono{% endif %}</td>
-              <td data-etiqueta="Estado">{% if cliente.is_active %}<span class="estado estado--activa">Activa</span>{% else %}<span class="estado estado--inactiva">Inactiva</span>{% endif %}</td>
-              <td data-etiqueta="Registro">{{ cliente.date_joined|date:"d-m-Y" }}</td>
-              <td data-etiqueta="Acción"><a class="interno-accion interno-accion--enlace ui-boton ui-boton--navegacion" href="{% url 'cliente_detalle' cliente.pk %}">Ver cliente</a></td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <span class="cli-panel__emblema" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-2a3.5 3.5 0 0 0-2.5-3.35M16.5 3.9a3.2 3.2 0 0 1 0 6.2"/></svg>
+    </span>
+  </header>
+
+  <section class="cli-kpis" aria-label="Resumen de clientes">
+    <a class="cli-kpi cli-kpi--total" href="?{% if busqueda %}q={{ busqueda|urlencode }}&{% endif %}">
+      <span class="cli-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-2a3.5 3.5 0 0 0-2.5-3.35M16.5 3.9a3.2 3.2 0 0 1 0 6.2"/></svg>
+      </span>
+      <strong>{{ conteos.total }}</strong>
+      <span>Total de clientes</span>
+    </a>
+    <a class="cli-kpi cli-kpi--activas" href="?estado=activa{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}">
+      <span class="cli-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="3.2"/><path d="m16 11 1.5 1.5L21 9"/></svg>
+      </span>
+      <strong>{{ conteos.activas }}</strong>
+      <span>Cuentas activas</span>
+    </a>
+    <a class="cli-kpi cli-kpi--inactivas" href="?estado=inactiva{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}">
+      <span class="cli-kpi__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="3.2"/><path d="m17 9 4 4M21 9l-4 4"/></svg>
+      </span>
+      <strong>{{ conteos.inactivas }}</strong>
+      <span>Cuentas inactivas</span>
+    </a>
+  </section>
+
+  <section class="cli-kpis cli-kpis--movil" aria-label="Resumen móvil">
+    <div class="cli-kpi cli-kpi--total">
+      <strong>{{ conteos.total }}</strong>
+      <span>Clientes registrados</span>
     </div>
-  {% elif busqueda %}
-    <p>No hay clientas que coincidan con la búsqueda.</p>
-  {% else %}
-    <p>Todavía no hay clientes registrados.</p>
+    <div class="cli-kpi cli-kpi--activas">
+      <strong>{{ conteos.activas }}</strong>
+      <span>Cuentas activas</span>
+    </div>
+  </section>
+
+  {% if directorio %}
+    <section class="cli-ranking">
+      <h2>Directorio comercial</h2>
+      <div class="cli-ranking__tabla">
+        <div class="cli-ranking__cabeza" aria-hidden="true">
+          <span>Cliente</span>
+          <span>Pedidos</span>
+          <span>Total comprado</span>
+          <span>Última compra</span>
+        </div>
+        {% for fila in directorio %}
+          <a class="cli-ranking__fila" href="{% url 'cliente_detalle' fila.cliente.pk %}">
+            <strong>{{ fila.nombre }}</strong>
+            <span>{{ fila.pedidos }}</span>
+            <em>{{ fila.total_texto }}</em>
+            <span>{% if fila.ultima %}{{ fila.ultima|date:"j M" }}{% else %}—{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
   {% endif %}
+
+  <section class="cli-directorio">
+    <header class="cli-directorio__cabecera">
+      <h2>Directorio de clientes</h2>
+    </header>
+
+    <form class="cli-filtros" method="get" role="search">
+      <div class="cli-filtros__buscar">
+        <label for="id_q">Buscar cliente</label>
+        <div class="cli-filtros__campo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Nombre, correo o teléfono">
+        </div>
+      </div>
+      <div class="cli-filtros__estado">
+        <label for="id_estado_cli">Estado</label>
+        <select id="id_estado_cli" name="estado" onchange="this.form.submit()">
+          <option value="" {% if not estado %}selected{% endif %}>Todos</option>
+          <option value="activa" {% if estado == "activa" %}selected{% endif %}>Activas</option>
+          <option value="inactiva" {% if estado == "inactiva" %}selected{% endif %}>Inactivas</option>
+        </select>
+      </div>
+      <a class="cli-filtros__reset" href="{% url 'clientes_gestion' %}" title="Limpiar filtros" aria-label="Limpiar filtros">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 0 1 15.5-6.4M21 12a9 9 0 0 1-15.5 6.4"/><path d="M18.5 3.5V7h-3.5M5.5 20.5V17H9"/></svg>
+      </a>
+      <button class="visually-hidden" type="submit">Buscar</button>
+    </form>
+
+    <form class="cli-filtros cli-filtros--movil" method="get" role="search">
+      <div class="cli-filtros__campo">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar cliente..." aria-label="Buscar cliente">
+      </div>
+      {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+    </form>
+
+    <p class="cli-directorio__conteo">{{ conteos.encontrados }} cliente{{ conteos.encontrados|pluralize }} encontrado{{ conteos.encontrados|pluralize }}</p>
+
+    {% if clientes %}
+      <div class="cli-tabla" role="table" aria-label="Listado de clientes">
+        <div class="cli-tabla__cabeza" role="row">
+          <span role="columnheader">Cliente</span>
+          <span role="columnheader">Teléfono</span>
+          <span role="columnheader">Estado</span>
+          <span role="columnheader">Registro</span>
+          <span role="columnheader" class="visually-hidden">Acción</span>
+        </div>
+        {% for fila in clientes %}
+          <a class="cli-tabla__fila" role="row" href="{% url 'cliente_detalle' fila.cliente.pk %}">
+            <span class="cli-tabla__cliente" role="cell">
+              <span class="cli-avatar" aria-hidden="true">{{ fila.iniciales }}</span>
+              <span>
+                <strong>{{ fila.nombre }}</strong>
+                <em>{{ fila.cliente.email }}</em>
+              </span>
+            </span>
+            <span role="cell">{% if fila.cliente.telefono %}{{ fila.cliente.telefono }}{% else %}Sin teléfono{% endif %}</span>
+            <span role="cell">
+              {% if fila.cliente.is_active %}
+                <span class="cli-estado cli-estado--activa">Activa</span>
+              {% else %}
+                <span class="cli-estado cli-estado--inactiva">Inactiva</span>
+              {% endif %}
+            </span>
+            <span role="cell">{{ fila.cliente.date_joined|date:"j M Y" }}</span>
+            <span class="cli-tabla__ir" role="cell" aria-hidden="true">›</span>
+          </a>
+        {% endfor %}
+      </div>
+
+      <div class="cli-cards" aria-label="Clientes en móvil">
+        {% for fila in clientes %}
+          <article class="cli-card">
+            <header class="cli-card__cabecera">
+              <span class="cli-avatar" aria-hidden="true">{{ fila.iniciales }}</span>
+              <div>
+                <strong>{{ fila.nombre }}</strong>
+                <span>Cliente registrado</span>
+              </div>
+              {% if fila.cliente.is_active %}
+                <span class="cli-estado cli-estado--activa">Activa</span>
+              {% else %}
+                <span class="cli-estado cli-estado--inactiva">Inactiva</span>
+              {% endif %}
+            </header>
+            <ul class="cli-card__datos">
+              <li>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+                {{ fila.cliente.email }}
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/></svg>
+                {% if fila.cliente.telefono %}{{ fila.cliente.telefono }}{% else %}Sin teléfono{% endif %}
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+                Registro: {{ fila.cliente.date_joined|date:"j M Y" }}
+              </li>
+            </ul>
+            <a class="cli-card__accion" href="{% url 'cliente_detalle' fila.cliente.pk %}">Ver cliente →</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% elif busqueda or estado %}
+      <p class="cli-panel__vacio">No hay clientas que coincidan con la búsqueda.</p>
+    {% else %}
+      <p class="cli-panel__vacio">Todavía no hay clientes registrados.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

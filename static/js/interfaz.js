@@ -37,25 +37,43 @@
   });
   document.querySelectorAll('.panel-form').forEach(function (form) {
     form.classList.add('formulario-amplio');
-    var grupos = form.querySelector('[name="es_compra"]') ? [['insumo','Movimiento de entrada'],['es_compra','Datos de compra (opcional)'],['caducidad','Lote y caducidad (opcional)']] :
-      form.querySelector('[name="rendimiento"]') ? [['producto','Producto y rendimiento'],['insumo','Ingrediente']] :
-      form.querySelector('[name="password1"]') ? [['first_name','Datos de la persona'],['password1','Acceso a la cuenta']] : [];
-    grupos.forEach(function (grupo) { var campo=form.querySelector('[name="'+grupo[0]+'"]'); var bloque=campo && campo.closest('.campo'); if (bloque) { var titulo=document.createElement('h2'); titulo.textContent=grupo[1]; form.insertBefore(titulo,bloque); } });
+    if (!form.hasAttribute('data-secciones-manual')) {
+      var grupos = form.querySelector('[name="es_compra"]') ? [['insumo','Movimiento de entrada'],['es_compra','Datos de compra (opcional)'],['caducidad','Lote y caducidad (opcional)']] :
+        form.querySelector('[name="rendimiento"]') ? [['producto','Producto y rendimiento'],['insumo','Ingrediente']] :
+        form.querySelector('[name="password1"]') ? [['first_name','Datos de la persona'],['password1','Acceso a la cuenta']] : [];
+      grupos.forEach(function (grupo) { var campo=form.querySelector('[name="'+grupo[0]+'"]'); var bloque=campo && campo.closest('.campo'); if (bloque) { var titulo=document.createElement('h2'); titulo.textContent=grupo[1]; form.insertBefore(titulo,bloque); } });
+    }
     form.querySelectorAll('.campo').forEach(function (campo) {
       if (campo.querySelector('textarea, input[name*="email"], input[name*="correo"], input[name*="referencia_imagen"]')) campo.classList.add('campo--ancho');
     });
   });
+
   // A cancellation remains the existing state transition; only its visual action changes.
   var estadoPedido = document.getElementById('id_estado_pedido');
   if (estadoPedido && estadoPedido.form) {
     var enviarEstado = estadoPedido.form.querySelector('button[type="submit"]');
     if (enviarEstado) {
       var textoEstado = enviarEstado.textContent; var guardaba = enviarEstado.classList.contains('ui-boton--guardar');
+      var codigoPedido = enviarEstado.getAttribute('data-confirm-pedido') || 'este pedido';
       function indicarCancelacion() {
         var cancela = estadoPedido.value === 'cancelado';
         enviarEstado.classList.toggle('ui-boton--aviso', cancela);
         enviarEstado.classList.toggle('ui-boton--guardar', !cancela && guardaba);
         enviarEstado.textContent = cancela ? 'Cancelar pedido' : textoEstado;
+        if (cancela) {
+          enviarEstado.setAttribute('data-confirm', '1');
+          enviarEstado.setAttribute('data-confirm-accion', 'cancelar');
+          enviarEstado.setAttribute('data-confirm-titulo', '¿Cancelar pedido?');
+          enviarEstado.setAttribute('data-confirm-nombre', codigoPedido);
+          enviarEstado.setAttribute('data-confirm-detalle', 'Estás a punto de cancelar el pedido ' + codigoPedido + '.');
+          enviarEstado.setAttribute('data-confirm-aviso', 'Esta acción no se puede deshacer.');
+          enviarEstado.setAttribute('data-confirm-etiqueta', 'Cancelar pedido');
+          enviarEstado.setAttribute('data-confirm-tono', 'cancelar');
+        } else {
+          ['data-confirm', 'data-confirm-accion', 'data-confirm-titulo', 'data-confirm-nombre', 'data-confirm-detalle', 'data-confirm-aviso', 'data-confirm-etiqueta', 'data-confirm-tono'].forEach(function (attr) {
+            enviarEstado.removeAttribute(attr);
+          });
+        }
       }
       estadoPedido.addEventListener('change', indicarCancelacion); indicarCancelacion();
     }

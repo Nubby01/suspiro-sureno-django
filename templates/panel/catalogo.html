@@ -1,72 +1,189 @@
 {% extends "panel/indice.html" %}
 {% load static %}
 
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/catalogo-panel.css' %}?v=catalogo-align-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_nuevo' %}">Nuevo producto</a>
-  </p>
-
-  <form class="interno-filtros" method="get" role="search">
-    {% if incluir_demo %}<input type="hidden" name="incluir_demo" value="1">{% endif %}
-    <div class="interno-filtros__campo">
-      <label for="id_q">Buscar por nombre</label>
-      <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" autocomplete="off">
+<div class="catalogo-panel">
+  <header class="catalogo-panel__cabecera">
+    <div>
+      <p class="catalogo-panel__kicker">Administración / Catálogo</p>
+      <h1>Catálogo de productos</h1>
+      <p class="catalogo-panel__intro">Administra los productos disponibles en tu repostería.</p>
     </div>
-    <div class="interno-filtros__campo">
-      <label for="id_categoria">Categoría</label>
-      <select id="id_categoria" name="categoria">
-        <option value="">Todas las categorías</option>
-        {% for categoria in categorias %}
-          <option value="{{ categoria.slug }}" {% if categoria.slug == categoria_activa %}selected{% endif %}>{{ categoria.nombre }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <button class="interno-filtros__buscar ui-boton" type="submit">Buscar</button>
-    {% if hay_filtro %}
-      <a class="interno-filtros__limpiar ui-boton ui-boton--navegacion" href="{% url 'catalogo_interno' %}">Limpiar</a>
-    {% endif %}
-  </form>
+    <a class="ui-boton catalogo-panel__nuevo" href="{% url 'catalogo_nuevo' %}">+ Nuevo producto</a>
+  </header>
 
-  {% if filas %}
-    <p class="interno__resumen">{{ total }} producto{{ total|pluralize }}</p>
-    <div class="interno">
-      <div class="interno__cabeza">
-        <span>Fotografía</span>
-        <span>Nombre</span>
-        <span>Categoría</span>
-        <span>Estado</span>
-        <span>Precio</span>
-        <span>Acción</span>
+  <section class="catalogo-panel__metricas" aria-label="Resumen del catálogo">
+    <article class="catalogo-metrica catalogo-metrica--total">
+      <span class="catalogo-metrica__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+      </span>
+      <strong>{{ resumen_catalogo.total }}</strong>
+      <span>Total de productos</span>
+    </article>
+    <article class="catalogo-metrica catalogo-metrica--activos">
+      <span class="catalogo-metrica__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+      </span>
+      <strong>{{ resumen_catalogo.activos }}</strong>
+      <span>Productos activos</span>
+    </article>
+    <article class="catalogo-metrica catalogo-metrica--inactivos">
+      <span class="catalogo-metrica__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg>
+      </span>
+      <strong>{{ resumen_catalogo.inactivos }}</strong>
+      <span>Productos inactivos</span>
+    </article>
+  </section>
+
+  <section class="catalogo-panel__tarjeta">
+    <header class="catalogo-panel__tarjeta-cabecera">
+      <h2>Productos registrados</h2>
+      <div class="catalogo-panel__vistas" role="group" aria-label="Tipo de vista">
+        <a class="catalogo-panel__vista{% if vista == 'lista' %} is-activa{% endif %}" href="?q={{ busqueda|urlencode }}&amp;categoria={{ categoria_activa|urlencode }}&amp;estado={{ estado_activo|urlencode }}&amp;vista=lista">Lista</a>
+        <a class="catalogo-panel__vista{% if vista == 'cuadricula' %} is-activa{% endif %}" href="?q={{ busqueda|urlencode }}&amp;categoria={{ categoria_activa|urlencode }}&amp;estado={{ estado_activo|urlencode }}&amp;vista=cuadricula">Cuadrícula</a>
       </div>
-      {% for fila in filas %}
-        <article class="interno__fila" id="producto-{{ fila.id }}">
-          <div class="interno__foto">
-            {% if fila.imagen %}
-              <img
-                src="{% static fila.imagen %}"
-                alt="{{ fila.imagen_alt }}"
-                width="{{ fila.imagen_ancho }}"
-                height="{{ fila.imagen_alto }}"
-                decoding="async"
-                loading="lazy"
-              >
-            {% else %}
-              <p>Fotografía pendiente</p>
-            {% endif %}
+    </header>
+
+    <form class="catalogo-panel__filtros" method="get" role="search">
+      <input type="hidden" name="vista" value="{{ vista }}">
+      <div class="catalogo-panel__campo catalogo-panel__campo--buscar">
+        <label for="id_q">Buscar producto</label>
+        <input id="id_q" class="entrada" type="search" name="q" value="{{ busqueda }}" maxlength="120" autocomplete="off" placeholder="Buscar por nombre...">
+      </div>
+      <div class="catalogo-panel__campo">
+        <label for="id_categoria">Categoría</label>
+        <select id="id_categoria" class="entrada" name="categoria">
+          <option value="">Todas las categorías</option>
+          {% for categoria in categorias %}
+            <option value="{{ categoria.slug }}" {% if categoria.slug == categoria_activa %}selected{% endif %}>{{ categoria.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="catalogo-panel__campo">
+        <label for="id_estado">Estado</label>
+        <select id="id_estado" class="entrada" name="estado">
+          <option value="">Todos los estados</option>
+          <option value="activo" {% if estado_activo == "activo" %}selected{% endif %}>Activos</option>
+          <option value="inactivo" {% if estado_activo == "inactivo" %}selected{% endif %}>Inactivos</option>
+        </select>
+      </div>
+      <div class="catalogo-panel__filtro-acciones">
+        <button class="ui-boton" type="submit">Buscar</button>
+        {% if hay_filtro %}
+          <a class="ui-boton ui-boton--contorno" href="{% url 'catalogo_interno' %}?vista={{ vista }}">Limpiar filtros</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <p class="catalogo-panel__conteo">{{ total }} producto{{ total|pluralize }}</p>
+
+    {% if filas %}
+      {% if vista == "cuadricula" %}
+        <div class="catalogo-grid">
+          {% for fila in filas %}
+            <article class="catalogo-grid__item" id="producto-{{ fila.id }}">
+              <div class="catalogo-grid__foto">
+                {% if fila.imagen %}
+                  <img src="{% static fila.imagen %}" alt="{{ fila.imagen_alt }}" width="{{ fila.imagen_ancho }}" height="{{ fila.imagen_alto }}" decoding="async" loading="lazy">
+                {% else %}
+                  <p class="catalogo-panel__sin-foto">Fotografía pendiente</p>
+                {% endif %}
+              </div>
+              <div class="catalogo-grid__cuerpo">
+                <h3>{{ fila.nombre }}</h3>
+                <p>{{ fila.categoria }} · {{ fila.precio_texto }}</p>
+                <span class="catalogo-estado {% if fila.activo %}catalogo-estado--activo{% else %}catalogo-estado--inactivo{% endif %}">{{ fila.estado }}</span>
+                {% include "panel/_catalogo_acciones.html" with fila=fila %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="catalogo-tabla">
+          <div class="catalogo-tabla__cabeza" aria-hidden="true">
+            <span class="catalogo-tabla__col catalogo-tabla__col--producto">Producto</span>
+            <span class="catalogo-tabla__col catalogo-tabla__col--precio">Precio</span>
+            <span class="catalogo-tabla__col catalogo-tabla__col--estado">Estado</span>
+            <span class="catalogo-tabla__col catalogo-tabla__col--accion">Acción</span>
           </div>
-          <h2 class="interno__nombre">{{ fila.nombre }}</h2>
-          <p class="interno__categoria"><span class="interno__etiqueta">Categoría</span> {{ fila.categoria }}</p>
-          <p class="interno__estado {% if fila.activo %}interno__estado--activo{% else %}interno__estado--inactivo{% endif %}">{{ fila.estado }}</p>
-          <p class="interno__precio {% if fila.precio_pendiente %}interno__precio--pendiente{% endif %}">
-            <span class="interno__etiqueta">Precio</span> {{ fila.precio_texto }}
-          </p>
-          <a class="interno__editar ui-boton ui-boton--editar" href="{% url 'catalogo_editar' fila.id %}">Editar</a>
-        </article>
-      {% endfor %}
-    </div>
-  {% elif hay_filtro %}
-    <p class="interno__vacio">Ningún producto coincide con la búsqueda.</p>
-  {% else %}
-    <p class="interno__vacio">Todavía no hay productos en el catálogo.</p>
-  {% endif %}
+          {% for fila in filas %}
+            <article class="catalogo-tabla__fila" id="producto-{{ fila.id }}">
+              <div class="catalogo-tabla__producto catalogo-tabla__col--producto">
+                <div class="catalogo-tabla__foto">
+                  {% if fila.imagen %}
+                    <img src="{% static fila.imagen %}" alt="{{ fila.imagen_alt }}" width="{{ fila.imagen_ancho }}" height="{{ fila.imagen_alto }}" decoding="async" loading="lazy">
+                  {% else %}
+                    <span class="catalogo-panel__sin-foto" aria-label="Fotografía pendiente">Fotografía pendiente</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <p class="catalogo-tabla__nombre">{{ fila.nombre }}</p>
+                  <p class="catalogo-tabla__categoria">{{ fila.categoria }}</p>
+                </div>
+              </div>
+              <p class="catalogo-tabla__precio catalogo-tabla__col--precio {% if fila.precio_pendiente %}is-pendiente{% endif %}">{{ fila.precio_texto }}</p>
+              <p class="catalogo-tabla__estado catalogo-tabla__col--estado">
+                <span class="catalogo-estado {% if fila.activo %}catalogo-estado--activo{% else %}catalogo-estado--inactivo{% endif %}">{{ fila.estado }}</span>
+              </p>
+              <div class="catalogo-tabla__acciones catalogo-tabla__col--accion">
+                {% include "panel/_catalogo_acciones.html" with fila=fila %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% elif hay_filtro %}
+      <p class="catalogo-panel__vacio">Ningún producto coincide con la búsqueda.</p>
+    {% else %}
+      <p class="catalogo-panel__vacio">Todavía no hay productos en el catálogo.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script>
+  (function () {
+    function cerrarTodos(excepto) {
+      document.querySelectorAll("[data-catalogo-menu]").forEach(function (menu) {
+        if (excepto && menu === excepto) return;
+        var boton = menu.querySelector("[data-catalogo-toggle]");
+        var panel = menu.querySelector("[data-catalogo-panel]");
+        if (!boton || !panel) return;
+        boton.setAttribute("aria-expanded", "false");
+        panel.hidden = true;
+        menu.classList.remove("is-abierto");
+      });
+    }
+
+    document.addEventListener("click", function (evento) {
+      var boton = evento.target.closest("[data-catalogo-toggle]");
+      if (boton) {
+        var menu = boton.closest("[data-catalogo-menu]");
+        var panel = menu && menu.querySelector("[data-catalogo-panel]");
+        if (!menu || !panel) return;
+        var abierto = boton.getAttribute("aria-expanded") === "true";
+        cerrarTodos(menu);
+        boton.setAttribute("aria-expanded", abierto ? "false" : "true");
+        panel.hidden = abierto;
+        menu.classList.toggle("is-abierto", !abierto);
+        return;
+      }
+      if (!evento.target.closest("[data-catalogo-menu]")) cerrarTodos();
+    });
+
+    document.addEventListener("keydown", function (evento) {
+      if (evento.key === "Escape") cerrarTodos();
+    });
+  })();
+  </script>
 {% endblock %}

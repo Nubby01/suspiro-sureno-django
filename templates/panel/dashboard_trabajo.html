@@ -1,6 +1,6 @@
 {% extends "panel/indice.html" %}
 {% load static %}
-{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=dashboard-1">{% endblock %}
+{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=resumen-negocio-3">{% endblock %}
 {% block panel_intro %}{% endblock %}
 {% block panel_cuerpo %}
 <div class="dashboard dashboard--trabajo">
@@ -16,6 +16,6 @@
     {% else %}<div class="dashboard-vacio"><span class="dashboard-vacio__icono">{% include "panel/_icono_dashboard.html" with icono="listo" %}</span><h3>Todo al día por aquí</h3><p>No tienes pedidos pendientes asignados. Cuando administración te asigne uno, lo verás en este espacio.</p></div>{% endif %}
   </section>
   <section class="dashboard-cierre" aria-label="Entregas de tus pedidos"><span class="dashboard__emblema">{% include "panel/_icono_dashboard.html" with icono="listo" %}</span><div><h2>{{ jornada.entregados }} pedido{{ jornada.entregados|pluralize:"s" }} entregado{{ jornada.entregados|pluralize:"s" }}</h2><p>De los pedidos a tu cargo, en los últimos 30 días.</p></div><a href="{% url 'produccion_trabajo' %}">Ver producción <span aria-hidden="true">↗</span></a></section>
-  <p class="dashboard__pie">Este resumen muestra únicamente tus asignaciones y excluye los registros de demostración.</p>
+  <p class="dashboard__pie">Este resumen muestra únicamente tus asignaciones.</p>
 </div>
 {% endblock %}

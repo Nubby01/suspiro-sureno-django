@@ -1,0 +1,107 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=recetas-ficha-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="producto-editar">
+  <header class="producto-editar__cabecera">
+    <div class="producto-editar__titulos">
+      <p class="producto-editar__migas">
+        <a href="{% url 'catalogo_interno' %}">Catálogo</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'catalogo_editar' producto.id %}">{{ producto.nombre }}</a>
+      </p>
+      <h1>Recetas e insumos</h1>
+      <p class="producto-editar__intro">Gestiona la información interna de producción.</p>
+    </div>
+  </header>
+
+  {% include "panel/_catalogo_pestanas.html" %}
+
+  {% if receta_pendiente %}
+    <div class="producto-editar__alerta" role="status">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
+      <div>
+        <strong>Configuración pendiente</strong>
+        <p>El producto no tiene una receta comercial vinculada completa.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if tiene_receta_general %}
+    {% for fila in recetas_producto %}
+      {% if not fila.receta.variante_id and not fila.demostracion %}
+        {% url 'inventario_receta_editar' fila.receta.pk as url_editar_general %}
+        {% if receta_compuesta_pendiente %}
+          {% include "panel/_receta_composicion.html" with fila=fila titulo="Receta general" subtitulo="Aplicable a variantes sin receta específica" url_editar="" %}
+        {% else %}
+          {% include "panel/_receta_composicion.html" with fila=fila titulo="Receta general" subtitulo="Aplicable a variantes sin receta específica" url_editar=url_editar_general %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <section class="producto-editar__tarjeta">
+      <div class="producto-editar__seccion-cabecera">
+        <span class="producto-editar__seccion-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
+        <div>
+          <h2>Receta general</h2>
+          <p>Aplicable a variantes sin receta específica</p>
+        </div>
+      </div>
+      <div class="producto-editar__vacio-estado producto-editar__vacio-estado--compacto">
+        <div class="producto-editar__vacio-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+        </div>
+        <p><strong>Sin receta general vinculada</strong></p>
+        {% if not receta_compuesta_pendiente %}
+          <a class="ui-boton ui-boton--principal" href="{% url 'inventario_receta_nueva' %}?producto={{ producto.pk }}">+ Configurar receta general</a>
+        {% else %}
+          <p class="ayuda">Composición por sabores pendiente; no se aplica una receta única.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="producto-editar__tarjeta">
+    <div class="producto-editar__seccion-cabecera">
+      <span class="producto-editar__seccion-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/></svg>
+      </span>
+      <div>
+        <h2>Recetas por variante</h2>
+        <p>Las recetas específicas tienen prioridad sobre la receta general.</p>
+      </div>
+    </div>
+    <div class="recetas-variantes">
+      {% for fila in variantes_receta %}
+        <article class="receta-variante">
+          <div>
+            <strong>{{ fila.variante.nombre|default:"Presentación principal" }}</strong>
+            <p>{% if fila.motivo %}{{ fila.motivo }}{% elif fila.configurada %}{% if fila.especifica %}Receta específica de esta variante.{% else %}Usa la receta general del producto.{% endif %}{% else %}No tiene una receta comercial vinculada.{% endif %}</p>
+          </div>
+          <div class="receta-variante__lado">
+            <span class="producto-editar__badge {% if fila.configurada %}producto-editar__badge--ok{% else %}producto-editar__badge--aviso{% endif %}">
+              {% if fila.configurada %}Receta configurada{% else %}Receta pendiente{% endif %}
+            </span>
+            {% if fila.receta and not receta_compuesta_pendiente %}
+              <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_receta_editar' fila.receta.pk %}">Editar receta</a>
+            {% elif not receta_compuesta_pendiente %}
+              <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_receta_nueva' %}?producto={{ producto.pk }}&amp;variante={{ fila.variante.pk }}">Configurar receta</a>
+            {% endif %}
+          </div>
+        </article>
+      {% empty %}
+        <p class="producto-editar__vacio">El producto aún no tiene variantes.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

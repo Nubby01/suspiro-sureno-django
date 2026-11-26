@@ -111,6 +111,7 @@ def catalogo_publico():
             "id": producto.pk,
             "nombre": producto.nombre,
             "slug": producto.slug,
+            "categoria": categoria.nombre,
             "descripcion": (producto.descripcion or "").strip(),
             "variantes": variantes,
             "inicial": inicial,

@@ -1,0 +1,16 @@
+<span class="cotiz-estado cotiz-estado--{{ estado }}">
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    {% if estado == "solicitada" %}
+      <path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>
+    {% elif estado == "en_revision" %}
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {% elif estado == "confirmada" %}
+      <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>
+    {% elif estado == "convertida" %}
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>
+    {% else %}
+      <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>
+    {% endif %}
+  </svg>
+  {{ etiqueta }}
+</span>

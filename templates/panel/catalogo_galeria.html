@@ -1,68 +1,177 @@
 {% extends "panel/indice.html" %}
-{% load interfaz %}
 {% load static %}
 
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=galeria-campos-3">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-  <p class="interno__acciones">
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_editar' producto.id %}">Volver al producto</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'catalogo_variantes' producto.id %}">Variantes y precios</a>
-  </p>
+<div class="producto-editar">
+  <header class="producto-editar__cabecera">
+    <div class="producto-editar__titulos">
+      <p class="producto-editar__migas">
+        <a href="{% url 'catalogo_interno' %}">Catálogo</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'catalogo_editar' producto.id %}">{{ producto.nombre }}</a>
+      </p>
+      <h1>Galería de sabores</h1>
+      <p class="producto-editar__intro">Presenta las opciones disponibles para tus clientes.</p>
+    </div>
+    <a class="ui-boton ui-boton--principal" href="#agregar-sabor">+ Agregar sabor</a>
+  </header>
+
+  {% include "panel/_catalogo_pestanas.html" %}
 
   {% if sabores %}
-    <form class="panel-form formulario-amplio panel-form--ancho" method="post">
-      {% csrf_token %}
-      <ul class="galeria-editor">
-        {% for sabor in sabores %}
-          <li>
-            {% if sabor.imagen %}
-              <img
-                src="{% static sabor.imagen %}"
-                alt="{{ sabor.imagen_alt }}"
-                width="{{ sabor.imagen_ancho }}"
-                height="{{ sabor.imagen_alto }}"
-              >
-            {% else %}
-              <p>Fotografía pendiente</p>
-            {% endif %}
-            <p>{{ sabor.nombre }}</p>
-            <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-              <label for="orden-{{ sabor.id }}">Orden</label>
-              <input class="entrada" id="orden-{{ sabor.id }}" name="orden-{{ sabor.id }}" type="number" min="0" inputmode="numeric" value="{{ sabor.orden }}" required>
-            </div>
-          </li>
-        {% endfor %}
-      </ul>
-      <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="ordenar">Guardar orden</button>
-    </form>
-    {% for sabor in sabores %}
-      <form class="galeria-quitar" method="post">
+    <section class="producto-editar__tarjeta">
+      <div class="producto-editar__tarjeta-cabecera">
+        <h2>Sabores disponibles</h2>
+        <span class="producto-editar__conteo">{{ sabores|length }} sabor{{ sabores|length|pluralize:"es" }}</span>
+      </div>
+      <form method="post">
         {% csrf_token %}
-        <input type="hidden" name="elemento" value="{{ sabor.id }}">
-        <button class="ui-boton ui-boton--aviso" type="submit" name="accion" value="quitar">Quitar {{ sabor.nombre }} de la galería</button>
+        <div class="galeria-cards">
+          {% for sabor in sabores %}
+            <article class="galeria-card">
+              <div class="galeria-card__foto">
+                {% if sabor.imagen %}
+                  <img src="{% static sabor.imagen %}" alt="{{ sabor.imagen_alt }}" width="{{ sabor.imagen_ancho }}" height="{{ sabor.imagen_alto }}">
+                {% else %}
+                  <p class="producto-editar__sin-foto">Fotografía pendiente</p>
+                {% endif %}
+              </div>
+              <div class="galeria-card__cuerpo">
+                <h3>{{ sabor.nombre }}</h3>
+                <p>Producto vinculado</p>
+              </div>
+              <div class="galeria-card__acciones">
+                <label class="galeria-card__orden">
+                  <span class="visually-hidden">Orden de {{ sabor.nombre }}</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/></svg>
+                  <input class="entrada" name="orden-{{ sabor.id }}" type="number" min="0" inputmode="numeric" value="{{ sabor.orden }}" required>
+                </label>
+                <div class="catalogo-acciones" data-catalogo-menu>
+                  <button class="ui-boton-icono catalogo-acciones__toggle" type="button" data-catalogo-toggle aria-expanded="false" aria-haspopup="menu" aria-controls="menu-sabor-{{ sabor.id }}">
+                    <span class="visually-hidden">Más acciones de {{ sabor.nombre }}</span>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+                  </button>
+                  <div class="catalogo-acciones__menu" id="menu-sabor-{{ sabor.id }}" role="menu" hidden data-catalogo-panel>
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="elemento" value="{{ sabor.id }}">
+                      <button
+                        class="catalogo-acciones__opcion catalogo-acciones__opcion--aviso"
+                        type="submit"
+                        name="accion"
+                        value="quitar"
+                        role="menuitem"
+                        data-confirm="1"
+                        data-confirm-accion="quitar"
+                        data-confirm-titulo="¿Quitar de la galería?"
+                        data-confirm-nombre="{{ sabor.nombre }}"
+                        data-confirm-detalle="Estás a punto de quitar {{ sabor.nombre }} de la galería."
+                        data-confirm-aviso="El producto de origen se conserva."
+                        data-confirm-etiqueta="Quitar de la galería"
+                      >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/></svg>
+                        Quitar de la galería
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        <p class="producto-editar__nota">Puedes reordenar los sabores cambiando el número de orden y guardando.</p>
+        <div class="producto-editar__pie">
+          <button class="ui-boton ui-boton--principal" type="submit" name="accion" value="ordenar">Guardar orden</button>
+        </div>
       </form>
-    {% endfor %}
+    </section>
   {% else %}
-    <p>Este producto todavía no tiene sabores en la galería.</p>
+    <section class="producto-editar__tarjeta producto-editar__vacio-estado">
+      <div class="producto-editar__vacio-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-4.5-4.5L9 19"/></svg>
+      </div>
+      <h2>Aún no hay sabores en la galería</h2>
+      <p>Agrega sabores para mostrar las diferentes opciones de este producto en el catálogo público.</p>
+      <a class="ui-boton ui-boton--contorno" href="#agregar-sabor">+ Agregar primer sabor</a>
+    </section>
   {% endif %}
 
-  <form class="panel-form formulario-amplio" method="post" novalidate>
-    {% csrf_token %}
+  <section class="producto-editar__tarjeta" id="agregar-sabor">
     <h2>Agregar sabor</h2>
-    {% if formulario.non_field_errors %}
-      <div class="mensaje-error" role="alert">{{ formulario.non_field_errors }}</div>
-    {% endif %}
-    {% for campo in formulario %}
-      <div class="campo{% if campo.widget_type == 'textarea' %} campo--ancho{% endif %}">
-        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo|campo_ui }}
-        {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-        {% if campo.errors %}
-          <ul class="errorlist" role="alert">
-            {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
-          </ul>
-        {% endif %}
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if formulario.non_field_errors %}
+        <div class="mensaje-error" role="alert">{{ formulario.non_field_errors }}</div>
+      {% endif %}
+      <div class="galeria-form">
+        <div class="galeria-form__fila">
+          <div class="campo">
+            <label for="{{ formulario.producto_origen.id_for_label }}">{{ formulario.producto_origen.label }}</label>
+            {{ formulario.producto_origen }}
+            {% if formulario.producto_origen.help_text %}<p class="ayuda">{{ formulario.producto_origen.help_text }}</p>{% endif %}
+            {% if formulario.producto_origen.errors %}<ul class="errorlist" role="alert">{% for error in formulario.producto_origen.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="campo">
+            <label for="{{ formulario.nombre.id_for_label }}">{{ formulario.nombre.label }}</label>
+            {{ formulario.nombre }}
+            {% if formulario.nombre.help_text %}<p class="ayuda">{{ formulario.nombre.help_text }}</p>{% endif %}
+            {% if formulario.nombre.errors %}<ul class="errorlist" role="alert">{% for error in formulario.nombre.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+        <div class="galeria-form__orden">
+          <div class="campo">
+            <label for="{{ formulario.orden.id_for_label }}">{{ formulario.orden.label }}</label>
+            {{ formulario.orden }}
+            <p class="ayuda">Posición en la galería (0 = primero).</p>
+            {% if formulario.orden.errors %}<ul class="errorlist" role="alert">{% for error in formulario.orden.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
       </div>
-    {% endfor %}
-    <button class="panel-enviar ui-boton ui-boton--guardar" type="submit" name="accion" value="agregar">Agregar a la galería</button>
-  </form>
+      {% include "panel/_selector_fotografia.html" with form=formulario %}
+      <div class="producto-editar__pie">
+        <button class="ui-boton ui-boton--principal" type="submit" name="accion" value="agregar">+ Agregar sabor</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/selector-fotografia.js' %}?v=2"></script>
+  <script>
+  (function () {
+    function cerrarTodos(excepto) {
+      document.querySelectorAll("[data-catalogo-menu]").forEach(function (menu) {
+        if (excepto && menu === excepto) return;
+        var boton = menu.querySelector("[data-catalogo-toggle]");
+        var panel = menu.querySelector("[data-catalogo-panel]");
+        if (!boton || !panel) return;
+        boton.setAttribute("aria-expanded", "false");
+        panel.hidden = true;
+      });
+    }
+    document.addEventListener("click", function (evento) {
+      var boton = evento.target.closest("[data-catalogo-toggle]");
+      if (boton) {
+        var menu = boton.closest("[data-catalogo-menu]");
+        var panel = menu && menu.querySelector("[data-catalogo-panel]");
+        if (!menu || !panel) return;
+        var abierto = boton.getAttribute("aria-expanded") === "true";
+        cerrarTodos(menu);
+        boton.setAttribute("aria-expanded", abierto ? "false" : "true");
+        panel.hidden = abierto;
+        return;
+      }
+      if (!evento.target.closest("[data-catalogo-menu]")) cerrarTodos();
+    });
+  })();
+  </script>
 {% endblock %}

@@ -56,7 +56,7 @@ class ProyectoIndependienteTests(TestCase):
         self.assertIn("https://www.instagram.com/example/", html)
         self.assertIn("https://www.facebook.com/example/", html)
         self.assertIn("https://wa.me/56900000000", html)
-        self.assertIn("contacto@example.com", html)
+        self.assertIn("Escríbenos por WhatsApp", html)
         self.assertIn("Explorar catálogo", html)
 
     @patch.multiple("apps.core.negocio", WHATSAPP_NUMERO="56900000000", WHATSAPP_VISIBLE="+56 9 0000 0000", CORREO="contacto@example.com", INSTAGRAM="https://www.instagram.com/example/", FACEBOOK="https://www.facebook.com/example/")
