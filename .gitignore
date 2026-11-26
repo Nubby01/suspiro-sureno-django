@@ -9,6 +9,7 @@
 *.sqlite3-*
 *.sqlite
 *.db
+!db.sqlite3
 *.sql
 *.dump
 *.backup
