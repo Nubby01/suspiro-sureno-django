@@ -62,8 +62,9 @@ class MejorasComprasTests(TestCase):
         Abastecimiento.objects.filter(pk=registro.pk).update(es_compra=True)
         self.client.force_login(self.administradora)
         pagina=self.client.get(reverse("inventario_ficha",args=[insumo.pk]))
-        self.assertContains(pagina,"No registrada (histórico)")
-        self.assertContains(pagina,"Fecha no registrada")
+        # Compra histórica forzada sin proveedor/precio: la ficha sigue consultable.
+        self.assertContains(pagina,"Sin fecha registrada")
+        self.assertContains(pagina,"Sin fecha")
         self.assertEqual(Abastecimiento.objects.get().saldo,5)
 
     def test_formulario_y_permisos_de_entrada(self):

@@ -1,0 +1,53 @@
+{% if es_presentacion or MODO_PRESENTACION %}
+  <p class="fin-banner-entorno" role="status">
+    <strong>Escenario histórico del panel.</strong>
+    Los totales pueden incluir actividad ilustrativa además de la operación habitual.
+    {% if not MODO_PRESENTACION %}
+      <a href="?periodo={{ filtros.periodo }}&origen=reales{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}">Ver solo operación habitual</a>
+    {% endif %}
+  </p>
+{% endif %}
+
+<nav class="fin-pestanas" aria-label="Secciones de finanzas">
+  <a class="fin-pestanas__opcion{% if seccion == 'resumen' %} is-activa{% endif %}" href="{% url 'finanzas_gestion' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}" {% if seccion == "resumen" %}aria-current="page"{% endif %}>Resumen</a>
+  <a class="fin-pestanas__opcion{% if seccion == 'ingresos' %} is-activa{% endif %}" href="{% url 'finanzas_ingresos' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}" {% if seccion == "ingresos" %}aria-current="page"{% endif %}>Ingresos</a>
+  <a class="fin-pestanas__opcion{% if seccion == 'egresos' %} is-activa{% endif %}" href="{% url 'finanzas_egresos' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}" {% if seccion == "egresos" %}aria-current="page"{% endif %}>Egresos</a>
+  <a class="fin-pestanas__opcion{% if seccion == 'rentabilidad' %} is-activa{% endif %}" href="{% url 'finanzas_rentabilidad' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}" {% if seccion == "rentabilidad" %}aria-current="page"{% endif %}>Rentabilidad</a>
+  <a class="fin-pestanas__opcion{% if seccion == 'mermas' %} is-activa{% endif %}" href="{% url 'finanzas_mermas' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}{% if filtros.desde %}&desde={{ filtros.desde }}{% endif %}{% if filtros.hasta %}&hasta={{ filtros.hasta }}{% endif %}" {% if seccion == "mermas" %}aria-current="page"{% endif %}>Mermas</a>
+</nav>
+
+{% now "Y" as anio_actual %}
+<form class="fin-filtros" method="get" action="" data-fechas-grupo>
+  <div class="fin-filtros__rapidos" role="group" aria-label="Período rápido">
+    {% for valor, etiqueta in periodos %}
+      <a class="fin-chip{% if filtros.periodo == valor and not filtros.desde %} is-activa{% endif %}"
+         href="?periodo={{ valor }}&origen={{ filtros.origen }}">{{ etiqueta }}</a>
+    {% endfor %}
+  </div>
+  <div class="fin-filtros__campos">
+    <label class="fin-filtros__campo" for="fin-desde">
+      <span>Desde</span>
+      <input id="fin-desde" class="entrada" type="date" name="desde" value="{{ filtros.desde }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+    </label>
+    <label class="fin-filtros__campo" for="fin-hasta">
+      <span>Hasta</span>
+      <input id="fin-hasta" class="entrada" type="date" name="hasta" value="{{ filtros.hasta }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+    </label>
+    {% if not MODO_PRESENTACION %}
+    <label class="fin-filtros__campo">
+      <span>Origen</span>
+      <select name="origen" class="entrada" onchange="this.form.submit()">
+        {% for valor, etiqueta in origenes %}
+          <option value="{{ valor }}" {% if filtros.origen == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% else %}
+      <input type="hidden" name="origen" value="{{ filtros.origen|default:'presentacion' }}">
+    {% endif %}
+    <input type="hidden" name="periodo" value="{{ filtros.periodo|default:'mes' }}">
+    <div class="fin-filtros__acciones">
+      <button type="submit" class="ui-boton ui-boton--guardar">Aplicar fechas</button>
+    </div>
+  </div>
+</form>

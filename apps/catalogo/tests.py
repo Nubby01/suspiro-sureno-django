@@ -697,7 +697,7 @@ class CatalogoPublicoTests(TestCase):
     def test_ruta_publica_responde_con_el_catalogo_vacio(self):
         respuesta = self.client.get(reverse("catalogo"))
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "Nuestras delicias")
+        self.assertContains(respuesta, "nuestras delicias")
         self.assertContains(respuesta, "Todavía no hay productos publicados")
         self.assertContains(respuesta, "catalogo.css")
         self.assertContains(respuesta, "catalogo.js")
@@ -754,11 +754,11 @@ class CatalogoPublicoTests(TestCase):
         self.assertContains(respuesta, "Buscar productos")
         self.assertContains(respuesta, "Limpiar búsqueda")
         self.assertContains(respuesta, "Todos")
-        self.assertContains(respuesta, "Todas las categorías")
+        self.assertContains(respuesta, "Categorías")
         self.assertContains(respuesta, "Categorías")
         self.assertContains(
             respuesta,
-            "Descubre nuestros dulces artesanales, preparados con cariño para cada ocasión.",
+            "Un sabor especial para cada momento.",
         )
         self.assertNotContains(respuesta, "El precio corresponde a la variante elegida.")
         self.assertNotContains(respuesta, 'role="tab"')

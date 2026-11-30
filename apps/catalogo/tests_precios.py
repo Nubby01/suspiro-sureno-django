@@ -71,7 +71,7 @@ class PreciosComercialesTests(TestCase):
         html = respuesta.content.decode()
         self.assertContains(respuesta, "$4.500")
         self.assertContains(respuesta, "<dialog")
-        self.assertContains(respuesta, "Agregar a la cotización")
+        self.assertContains(respuesta, "Agregar a cotización")
         self.assertContains(respuesta, "Cerrar")
         self.assertContains(respuesta, 'aria-labelledby="selector-titulo-%s"' % producto.pk)
         self.assertNotContains(respuesta, "2.100")

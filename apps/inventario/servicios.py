@@ -130,7 +130,7 @@ def _usuario(usuario):
 def validar_insumo_comercial(insumo):
     nombre = insumo.nombre.strip().casefold()
     if nombre.startswith(("demo · ", "ejemplo de prueba")):
-        raise ValidationError("Una receta comercial no puede utilizar insumos DEMO. Usa una receta de ejemplo o un insumo comercial real.")
+        raise ValidationError("Una receta comercial no puede utilizar insumos reservados para presentación.")
 
 
 def _receta_segura(receta):
@@ -288,8 +288,9 @@ def _consumo_linea(linea, receta):
 
 
 def pedido_es_demostracion(pedido):
-    """Compatibilidad: los pedidos operativos se tratan como comerciales."""
-    return False
+    """True si el pedido pertenece al entorno de presentación (marcador interno)."""
+    obs = (getattr(getattr(pedido, "cotizacion", None), "observaciones", "") or "")
+    return obs.casefold().startswith(("demo · ", "ejemplo de prueba"))
 
 
 def _recetas_de_linea(linea):

@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
 from apps.catalogo.consultas import formato_clp
@@ -258,12 +259,24 @@ class ListaGestionView(RequiereRolMixin, View):
 
         def _fecha(valor):
             try:
-                return datetime.strptime(valor, "%Y-%m-%d").date()
+                dia = datetime.strptime(valor, "%Y-%m-%d").date()
             except ValueError:
                 return None
+            # Evita rangos absurdos (p. ej. año 6666) en filtros.
+            anio_max = timezone.localdate().year + 2
+            if dia.year < 2000 or dia.year > anio_max:
+                return None
+            return dia
 
         fecha_desde = _fecha(desde)
         fecha_hasta = _fecha(hasta)
+        error_fechas = ""
+        if desde and not fecha_desde:
+            error_fechas = "La fecha «Desde» no es válida. Usa un año entre 2000 y " + str(timezone.localdate().year + 2) + "."
+        elif hasta and not fecha_hasta:
+            error_fechas = "La fecha «Hasta» no es válida. Usa un año entre 2000 y " + str(timezone.localdate().year + 2) + "."
+        elif fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
+            error_fechas = "La fecha «Desde» no puede ser posterior a «Hasta»."
         base = filtro_demo(Cotizacion.objects.prefetch_related("lineas"), request, "observaciones")
         totales = base.aggregate(
             solicitadas=Count("id", filter=Q(estado=Cotizacion.Estado.SOLICITADA)),
@@ -306,6 +319,7 @@ class ListaGestionView(RequiereRolMixin, View):
                 "estado": estado,
                 "desde": desde if fecha_desde else "",
                 "hasta": hasta if fecha_hasta else "",
+                "error_fechas": error_fechas,
                 "orden": orden,
                 "filtros_estado": filtros,
                 "resumen_estados": {

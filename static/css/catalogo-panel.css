@@ -321,7 +321,7 @@
   position: absolute;
   top: calc(100% + .35rem);
   right: 0;
-  z-index: 40;
+  z-index: 60;
   display: grid;
   min-width: 13.5rem;
   padding: .4rem;
@@ -330,7 +330,8 @@
   background: #fff;
   box-shadow: 0 10px 28px #49382f1f;
 }
-.catalogo-acciones__menu[hidden] { display: none; }
+.catalogo-acciones.is-abierto .catalogo-acciones__menu { display: grid; }
+.catalogo-acciones__menu[hidden] { display: none !important; }
 .catalogo-acciones__opcion {
   display: flex;
   align-items: center;
@@ -383,10 +384,15 @@
   display: grid;
   gap: .75rem;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   padding: .85rem;
   border: 1px solid #eadfce;
   border-radius: 1rem;
+  position: relative;
+}
+.catalogo-grid__item:has(.catalogo-acciones.is-abierto) {
+  z-index: 5;
+}
   background: linear-gradient(180deg, #fffaf5 0%, #fff 70%);
 }
 .catalogo-grid__foto {
@@ -462,14 +468,43 @@
   }
   .catalogo-acciones {
     width: 100%;
-    justify-content: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    gap: .5rem .5rem;
+    align-items: start;
   }
-  .catalogo-acciones__editar { flex: 1 1 auto; justify-content: center; }
-  .catalogo-acciones__menu {
-    left: 0;
-    right: 0;
-    min-width: 0;
+  .catalogo-acciones__editar {
     width: 100%;
+    min-height: 2.75rem;
+    justify-content: center;
+    font-size: .9rem;
+  }
+  .catalogo-acciones__mas {
+    position: relative;
+    display: block;
+    width: 2.75rem;
+  }
+  .catalogo-acciones__toggle {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-color: #cbb9a6;
+    background: #fffaf5;
+    color: #5c4638;
+  }
+  .catalogo-acciones__menu {
+    position: absolute;
+    top: calc(100% + .35rem);
+    right: 0;
+    left: auto;
+    width: min(18rem, calc(100vw - 2.5rem));
+    min-width: 12rem;
+    box-shadow: 0 12px 28px #49382f24;
+    border: 1.5px solid #eadfce;
+    background: #fff;
+  }
+  .catalogo-acciones__opcion {
+    min-height: 2.65rem;
+    font-size: .92rem;
   }
   .catalogo-grid { grid-template-columns: 1fr; }
   .catalogo-grid__cuerpo .catalogo-acciones { width: 100%; }

@@ -1,0 +1,81 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>{% if modo == "editar" %}Editar movimiento{% else %}Registrar movimiento{% endif %}</h1>
+      <p class="fin-panel__intro">Los pedidos y ventas comerciales no se modifican desde aquí.</p>
+    </div>
+    <div class="fin-panel__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_gestion' %}">Volver</a>
+    </div>
+  </header>
+
+  <form class="fin-formulario" method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="fin-formulario__errores" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <section class="fin-formulario__tarjeta">
+      <header class="fin-formulario__cabecera">
+        <span class="fin-formulario__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19h16M7 16V8M12 16V5M17 16v-5"/></svg>
+        </span>
+        <div>
+          <h2>Datos del movimiento</h2>
+          <p>Indica tipo, categoría, monto y fecha.</p>
+        </div>
+      </header>
+
+      <div class="fin-formulario__grid">
+        <label class="fin-campo">
+          <span>{{ form.tipo.label }}</span>
+          {{ form.tipo }}
+          {% if form.tipo.errors %}<em>{{ form.tipo.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo">
+          <span>{{ form.categoria.label }}</span>
+          {{ form.categoria }}
+          {% if form.categoria.errors %}<em>{{ form.categoria.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo fin-campo--ancho">
+          <span>{{ form.concepto.label }}</span>
+          {{ form.concepto }}
+          {% if form.concepto.errors %}<em>{{ form.concepto.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo">
+          <span>{{ form.monto.label }}</span>
+          {{ form.monto }}
+          {% if form.monto.errors %}<em>{{ form.monto.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo">
+          <span>{{ form.fecha.label }}</span>
+          {{ form.fecha }}
+          {% if form.fecha.errors %}<em>{{ form.fecha.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo fin-campo--ancho">
+          <span>{{ form.nota.label }}</span>
+          {{ form.nota }}
+          {% if form.nota.errors %}<em>{{ form.nota.errors|striptags }}</em>{% endif %}
+        </label>
+      </div>
+    </section>
+
+    <div class="fin-formulario__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_gestion' %}">Cancelar</a>
+      <button type="submit" class="ui-boton ui-boton--guardar">Guardar movimiento</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

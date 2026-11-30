@@ -318,7 +318,7 @@ class PermisoTests(TestCase):
         self.assertContains(inicio, "Un dulce momento, hecho")
         self.assertContains(inicio, "Iniciar sesión")
         self.assertContains(inicio, "Crear cuenta")
-        self.assertContains(catalogo, "Nuestras delicias")
+        self.assertContains(catalogo, "nuestras delicias")
 
 
 class MigracionRolTests(TransactionTestCase):

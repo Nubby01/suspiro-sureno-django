@@ -196,10 +196,20 @@ class EntradaForm(MovimientoForm):
 
 
 class ConsumosFiltroForm(_Base):
-    fecha_inicial = forms.DateField(label="Fecha inicial", required=False, widget=forms.DateInput(attrs={"type":"date"}))
-    fecha_final = forms.DateField(label="Fecha final", required=False, widget=forms.DateInput(attrs={"type":"date"}))
+    fecha_inicial = forms.DateField(
+        label="Fecha inicial",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "entrada", "min": "2000-01-01"}),
+    )
+    fecha_final = forms.DateField(
+        label="Fecha final",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "entrada", "min": "2000-01-01"}),
+    )
     insumo = forms.ModelChoiceField(label="Insumo", queryset=Insumo.objects.order_by("nombre"), required=False)
     pedido = forms.ModelChoiceField(label="Pedido", queryset=Pedido.objects.order_by("-creada"), required=False)
+    incluir_demo = forms.BooleanField(label="Incluir presentación", required=False)
+
     def clean(self):
         datos = super().clean()
         if datos.get("fecha_inicial") and datos.get("fecha_final") and datos["fecha_inicial"] > datos["fecha_final"]:

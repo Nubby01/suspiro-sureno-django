@@ -1,13 +1,187 @@
-.formulario-amplio > .consumos-acciones {
+/* Insumos utilizados · resumen y detalle alineados al panel */
+.inv-consumos__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .85rem;
+}
+.inv-consumos__campo {
+  display: grid;
+  gap: .35rem;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--inv-suave, #786451);
+}
+.inv-consumos__campo--ancho { grid-column: 1 / -1; }
+.inv-consumos__campo .entrada,
+.inv-consumos__campo select,
+.inv-consumos__campo input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: .65rem .85rem;
+  border: 1.5px solid #ddd6cc;
+  border-radius: .8rem;
+  background: #fff;
+  color: var(--inv-tinta, #49382f);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.inv-consumos__campo em {
+  color: #9c2f2f;
+  font-style: normal;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.inv-consumos__acciones {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem;
-  margin-top: .5rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--beige-rose);
+  gap: .55rem;
+  padding-top: .35rem;
 }
-@media (max-width: 540px) {
-  .consumos-acciones > .ui-boton { flex: 1 1 10rem; }
+.inv-consumos__ayuda {
+  margin: .85rem 0 0;
+  color: var(--inv-suave, #786451);
+  font-size: .88rem;
+  line-height: 1.45;
+}
+
+.inv-consumos__tabla,
+.inv-consumos__detalle-tabla { display: grid; }
+.inv-consumos__tarjetas { display: none; }
+
+.inv-consumos__tabla-cabeza,
+.inv-consumos__tabla-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(8rem, .9fr) minmax(6rem, .7fr);
+  gap: .75rem;
+  align-items: center;
+}
+.inv-consumos__tabla-cabeza {
+  padding: 0 0 .55rem;
+  color: var(--inv-suave, #786451);
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #efe6da;
+}
+.inv-consumos__tabla-fila {
+  padding: .85rem 0;
+  border-bottom: 1px solid #f1eee8;
+}
+.inv-consumos__tabla-fila:last-of-type { border-bottom: 0; }
+.inv-consumos__tabla-fila strong {
+  color: var(--inv-tinta, #49382f);
+  font-size: .98rem;
+}
+.inv-consumos__tabla-fila em {
+  font-style: normal;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  justify-self: end;
+  color: var(--inv-tinta, #49382f);
+}
+.inv-consumos__tabla-cabeza span:nth-child(2),
+.inv-consumos__tabla-fila em { justify-self: end; text-align: right; }
+.inv-consumos__tabla-fila span {
+  color: var(--inv-suave, #786451);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.inv-consumos__detalle-cabeza,
+.inv-consumos__detalle-fila {
+  display: grid;
+  grid-template-columns: 8.2rem minmax(0, 1.2fr) 6rem 5rem minmax(0, .9fr) minmax(0, .8fr);
+  gap: .65rem;
+  align-items: center;
+}
+.inv-consumos__detalle-cabeza {
+  padding: 0 0 .55rem;
+  color: var(--inv-suave, #786451);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #efe6da;
+}
+.inv-consumos__detalle-fila {
+  padding: .8rem 0;
+  border-bottom: 1px solid #f1eee8;
+}
+.inv-consumos__detalle-fila:last-of-type { border-bottom: 0; }
+.inv-consumos__detalle-fila time,
+.inv-consumos__detalle-fila > span {
+  color: var(--inv-suave, #786451);
+  font-size: .88rem;
+}
+.inv-consumos__detalle-fila strong {
+  color: var(--inv-tinta, #49382f);
+}
+.inv-consumos__detalle-fila em {
+  font-style: normal;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--inv-tinta, #49382f);
+}
+.inv-consumos__detalle-fila a {
+  color: var(--inv-acento, #c4521c);
+  font-weight: 700;
+  text-decoration: none;
+}
+.inv-consumos__detalle-fila a:hover { text-decoration: underline; }
+.inv-consumos__pagina-meta {
+  color: var(--inv-suave, #786451);
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  .inv-consumos__form { grid-template-columns: 1fr; }
+  .inv-consumos__acciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inv-consumos__acciones a,
+  .inv-consumos__acciones button {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    text-align: center;
+  }
+  .inv-consumos__tabla,
+  .inv-consumos__detalle-tabla { display: none; }
+  .inv-consumos__tarjetas {
+    display: grid;
+    gap: .65rem;
+  }
+  .inv-consumos__tarjeta {
+    display: grid;
+    gap: .45rem;
+    padding: .95rem 1rem;
+    border: 1px solid var(--inv-borde, #eadfce);
+    border-radius: 1rem;
+    background: #fff;
+  }
+  .inv-consumos__tarjeta strong {
+    color: var(--inv-tinta, #49382f);
+    font-size: 1rem;
+  }
+  .inv-consumos__tarjeta span {
+    display: block;
+    color: var(--inv-suave, #786451);
+    font-size: .76rem;
+    font-weight: 650;
+  }
+  .inv-consumos__tarjeta em {
+    display: block;
+    margin-top: .15rem;
+    font-style: normal;
+    font-weight: 750;
+    color: var(--inv-tinta, #49382f);
+  }
 }

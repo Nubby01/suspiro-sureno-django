@@ -26,7 +26,7 @@ class IntegracionRecetasTests(TestCase):
         return self._receta(cantidad="10")
 
     def producto_url(self):
-        return reverse("catalogo_editar", args=[self.producto.pk])
+        return reverse("catalogo_recetas", args=[self.producto.pk])
 
     def test_consumos_reales_persisten_despues_de_editar_receta_y_avanzar(self):
         receta = self.receta()
@@ -41,11 +41,14 @@ class IntegracionRecetasTests(TestCase):
             if estado != "en_preparacion":
                 self.client.post(url, {"estado": estado, "nota": "Avance QA"})
             pagina = self.client.get(url)
-            self.assertContains(pagina, "Productos y cantidades solicitadas")
+            self.assertContains(pagina, "Productos a preparar")
             self.assertContains(pagina, "Insumos descontados")
             self.assertContains(pagina, "Nota de preparación QA")
-            self.assertContains(pagina, "Fecha del consumo")
-            self.assertEqual(pagina.context["insumos_descontados"][0]["cantidad"], Decimal("20"))
+            self.assertContains(pagina, "Fecha")
+            self.assertEqual(
+                abs(pagina.context["insumos_descontados"][0]["movimiento"].cantidad),
+                Decimal("20"),
+            )
             self.assertEqual(pagina.context["consumo"].creada, fecha)
             self.assertEqual(MovimientoInventario.objects.filter(pedido=pedido,tipo="consumo").count(), 1)
         self.insumo.refresh_from_db()
@@ -58,7 +61,7 @@ class IntegracionRecetasTests(TestCase):
                              usuario=self.administradora, clave="otra-entrada", pedido=pedido)
         self.client.force_login(self.administradora)
         pagina = self.client.get(reverse("produccion_gestion_detalle", args=[pedido.codigo]))
-        self.assertContains(pagina, "Aún no se han descontado ingredientes")
+        self.assertContains(pagina, "Sin movimientos de consumo")
         self.assertEqual(pagina.context["insumos_descontados"], [])
         self.assertFalse(ConsumoPedido.objects.exists())
 
@@ -83,8 +86,8 @@ class IntegracionRecetasTests(TestCase):
                                         cantidad="25", rendimiento="2", unidad="g")
         self.client.force_login(self.administradora)
         pagina = self.client.get(self.producto_url())
-        self.assertContains(pagina, "Receta e insumos")
-        self.assertContains(pagina, "Rendimiento:")
+        self.assertContains(pagina, "Recetas e insumos")
+        self.assertContains(pagina, "Rendimiento")
         filas = {f["variante"].pk:f for f in pagina.context["variantes_receta"]}
         self.assertEqual(filas[self.variante.pk]["receta"], general)
         self.assertEqual(filas[otra.pk]["receta"], especifica)
@@ -97,13 +100,12 @@ class IntegracionRecetasTests(TestCase):
         self.client.force_login(self.administradora)
         pagina = self.client.get(self.producto_url())
         self.assertFalse(pagina.context["variantes_receta"][0]["configurada"])
-        self.assertContains(pagina, "La receta vinculada aún no tiene ingredientes")
-        # La receta de ejemplo permanece visible como ejemplo, sin habilitar producción real.
+        self.assertContains(pagina, "Receta pendiente")
+        # Las recetas de ejemplo no habilitan producción comercial ni se editan aquí.
         self.producto.recetas.all().delete()
         demo = Receta.objects.create(producto=self.producto, rendimiento=1, alcance="ejemplo:QA")
         RecetaIngrediente.objects.create(receta=demo, insumo=self.insumo, cantidad=10)
         pagina = self.client.get(self.producto_url())
-        self.assertContains(pagina, "Receta de demostración")
         self.assertFalse(pagina.context["variantes_receta"][0]["configurada"])
         self.assertEqual(self.client.get(reverse("inventario_receta_editar",args=[demo.pk])).status_code, 404)
 
@@ -163,4 +165,4 @@ class IntegracionRecetasTests(TestCase):
             pagina=self.client.get(ruta)
             self.assertEqual(pagina.status_code,200)
             self.assertNotContains(pagina,"Harina interna QA")
-            self.assertNotContains(pagina,"Receta e insumos")
+            self.assertNotContains(pagina,"Recetas e insumos")

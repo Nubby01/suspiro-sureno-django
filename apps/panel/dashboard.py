@@ -5,10 +5,11 @@ from django.db.models import Count, Sum, Min, F
 from django.utils import timezone
 
 from apps.cotizaciones.models import Cotizacion
+from apps.finanzas.servicios import evolucion_mensual, resumen_finanzas
 from apps.pedidos.models import EventoPedido, LineaPedido, Pedido
 from apps.pedidos.models import VentaPedido
 from apps.catalogo.consultas import formato_clp
-from .demostracion import criterio_demo
+from .demostracion import criterio_demo, incluye_presentacion, origen_finanzas_desde_request
 
 
 def entregados_en_periodo(pedidos, desde, hasta):
@@ -21,10 +22,12 @@ def entregados_en_periodo(pedidos, desde, hasta):
     return pedidos.filter(estado=Pedido.Estado.ENTREGADO, pk__in=eventos.values("pedido_id"))
 
 
-def dashboard_gestion():
+def dashboard_gestion(request=None):
     ahora = timezone.now()
     desde = ahora - timedelta(days=30)
-    pedidos = Pedido.objects.exclude(criterio_demo("cotizacion__observaciones"))
+    pedidos = Pedido.objects.all()
+    if not incluye_presentacion(request):
+        pedidos = pedidos.exclude(criterio_demo("cotizacion__observaciones"))
     primeras_preparaciones = EventoPedido.objects.filter(estado_nuevo=Pedido.Estado.LISTO).exclude(
         estado_anterior=F("estado_nuevo")
     ).order_by().values("pedido_id").annotate(primera=Min("creada")).filter(primera__gte=desde, primera__lte=ahora)
@@ -43,6 +46,9 @@ def dashboard_gestion():
     maximo = max((p["unidades"] for p in productos), default=0)
     for producto in productos:
         producto["porcentaje"] = round(producto["unidades"] * 100 / maximo) if maximo else 0
+    cotizaciones = Cotizacion.objects.all()
+    if not incluye_presentacion(request):
+        cotizaciones = cotizaciones.exclude(criterio_demo("observaciones"))
     return {
         "ventas": cantidad_ventas,
         "preparados": preparados,
@@ -50,11 +56,36 @@ def dashboard_gestion():
         "ticket_promedio": formato_clp(
             (total_ingresos / cantidad_ventas) if cantidad_ventas else 0
         ),
-        "cotizaciones": Cotizacion.objects.exclude(criterio_demo("observaciones")).filter(
-            creada__gte=desde, creada__lte=ahora,
-        ).count(),
+        "cotizaciones": cotizaciones.filter(creada__gte=desde, creada__lte=ahora).count(),
         "productos": productos,
         "desde": desde, "hasta": ahora,
+        "periodo": "30",
+    }
+
+
+def estado_financiero_inicio(*, periodo="30", origen=None, request=None):
+    """Resumen compacto reutilizando servicios de Finanzas (mismos números)."""
+    if origen is None:
+        origen = origen_finanzas_desde_request(request) if request is not None else "reales"
+    resumen = resumen_finanzas(periodo=periodo, origen=origen)
+    evolucion = evolucion_mensual(origen=origen, meses=6)
+    return {
+        "periodo": resumen["periodo"],
+        "origen": resumen["origen"],
+        "desde": resumen["desde"],
+        "hasta": resumen["hasta"],
+        "ingresos": resumen["total_ingresos"],
+        "egresos": resumen["total_egresos"],
+        "flujo_neto": resumen["flujo_neto"],
+        "mermas": resumen["mermas_valorizadas"],
+        "mermas_count": resumen["mermas_count"],
+        "ventas": resumen["ventas"],
+        "ingresos_texto": resumen["ingresos_texto"],
+        "egresos_texto": resumen["egresos_texto"],
+        "flujo_texto": resumen["flujo_texto"],
+        "mermas_texto": resumen["mermas_valorizadas_texto"],
+        "evolucion": evolucion,
+        "query": f"periodo={resumen['periodo']}&origen={resumen['origen']}",
     }
 
 
@@ -63,7 +94,10 @@ def dashboard_trabajo(usuario):
     pedidos = Pedido.objects.filter(responsable=usuario).exclude(
         criterio_demo("cotizacion__observaciones")
     )
-    estados = dict(pedidos.values_list("estado").annotate(cantidad=Count("pk")))
+    estados = {
+        fila["estado"]: fila["cantidad"]
+        for fila in pedidos.values("estado").annotate(cantidad=Count("pk"))
+    }
     activos = pedidos.filter(estado__in=(Pedido.Estado.RECIBIDO, Pedido.Estado.EN_PREPARACION, Pedido.Estado.LISTO))
     ahora = timezone.now()
     return {

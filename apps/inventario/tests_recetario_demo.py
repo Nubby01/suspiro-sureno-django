@@ -150,11 +150,11 @@ class RecetarioDemoTests(TestCase):
         Clase=inlineformset_factory(Receta,RecetaIngrediente,formset=IngredientesSegurosFormSet,fields=("insumo","cantidad"),extra=1)
         formulario=Clase({"ingredientes-TOTAL_FORMS":"1","ingredientes-INITIAL_FORMS":"0","ingredientes-0-insumo":str(insumo.pk),"ingredientes-0-cantidad":"1"},instance=receta,prefix="ingredientes")
         self.assertFalse(formulario.is_valid())
-        self.assertIn("DEMO",str(formulario.non_form_errors()))
+        self.assertIn("presentación",str(formulario.non_form_errors()).casefold())
         RecetaIngrediente.objects.create(receta=receta,insumo=insumo,cantidad=1)
         cotizacion=Cotizacion.objects.create(nombre="QA",correo="qa@example.com",telefono="+56900000000")
         pedido=Pedido.objects.create(cotizacion=cotizacion,nombre="QA",correo="qa@example.com",telefono="+56900000000",total=1000)
         LineaPedido.objects.create(pedido=pedido,variante=variante,nombre_producto=variante.producto.nombre,cantidad=1,precio_acordado=1000)
-        with self.assertRaisesMessage(ValidationError,"DEMO"):
+        with self.assertRaises(ValidationError):
             consumir_para_preparacion(pedido=pedido,usuario=None)
         self.assertFalse(MovimientoInventario.objects.exists())

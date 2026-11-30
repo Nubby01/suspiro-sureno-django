@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/catalogo-panel.css' %}?v=catalogo-align-1">
+  <link rel="stylesheet" href="{% static 'css/catalogo-panel.css' %}?v=catalogo-menu-3">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -165,17 +165,23 @@
       });
     }
 
+    function alternar(boton) {
+      var menu = boton.closest("[data-catalogo-menu]");
+      var panel = menu && menu.querySelector("[data-catalogo-panel]");
+      if (!menu || !panel) return;
+      var abierto = boton.getAttribute("aria-expanded") === "true";
+      cerrarTodos(menu);
+      boton.setAttribute("aria-expanded", abierto ? "false" : "true");
+      panel.hidden = abierto;
+      menu.classList.toggle("is-abierto", !abierto);
+    }
+
     document.addEventListener("click", function (evento) {
       var boton = evento.target.closest("[data-catalogo-toggle]");
       if (boton) {
-        var menu = boton.closest("[data-catalogo-menu]");
-        var panel = menu && menu.querySelector("[data-catalogo-panel]");
-        if (!menu || !panel) return;
-        var abierto = boton.getAttribute("aria-expanded") === "true";
-        cerrarTodos(menu);
-        boton.setAttribute("aria-expanded", abierto ? "false" : "true");
-        panel.hidden = abierto;
-        menu.classList.toggle("is-abierto", !abierto);
+        evento.preventDefault();
+        evento.stopPropagation();
+        alternar(boton);
         return;
       }
       if (!evento.target.closest("[data-catalogo-menu]")) cerrarTodos();

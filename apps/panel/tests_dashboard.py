@@ -76,6 +76,9 @@ class DashboardTests(TestCase):
         self.assertContains(pagina, "Aún no hay ventas en este período")
         self.assertContains(pagina, "Ticket promedio")
         self.assertContains(pagina, "Estado de operaciones")
+        self.assertContains(pagina, "Estado financiero")
+        self.assertContains(pagina, "Ver Finanzas")
+        self.assertContains(pagina, reverse("finanzas_gestion"))
         self.assertNotContains(pagina, "Medición de visitas no configurada")
         self.assertContains(pagina, "Total cobrado")
         self.assertContains(pagina, "dashboard.css")
@@ -83,6 +86,43 @@ class DashboardTests(TestCase):
         self.assertContains(self.client.get(reverse("trabajo")), "Todo al día por aquí")
         self.client.force_login(self.clienta)
         self.assertEqual(self.client.get(reverse("trabajo")).status_code, 403)
+
+    def test_estado_financiero_coincide_con_servicios(self):
+        from apps.finanzas.servicios import resumen_finanzas
+        from .dashboard import estado_financiero_inicio
+
+        self.entrega(self._pedido(cantidad=2))
+        resumen = resumen_finanzas(periodo="30", origen="reales")
+        bloque = estado_financiero_inicio(periodo="30", origen="reales")
+        self.assertEqual(bloque["ingresos"], resumen["total_ingresos"])
+        self.assertEqual(bloque["egresos"], resumen["total_egresos"])
+        self.assertEqual(bloque["flujo_neto"], resumen["flujo_neto"])
+        self.assertEqual(bloque["ventas"], resumen["ventas"])
+        self.assertEqual(bloque["mermas"], resumen["mermas_valorizadas"])
+        self.client.force_login(self.administradora)
+        pagina = self.client.get(reverse("gestion") + "?periodo=30&origen=reales")
+        self.assertContains(pagina, bloque["ingresos_texto"])
+        self.assertContains(pagina, "finanzas/ingresos/")
+        self.assertContains(pagina, "Histórico del panel")
+        self.assertContains(pagina, "presentacion-2025-2026-v1")
+
+    def test_selector_escenario_sesion(self):
+        self.client.force_login(self.administradora)
+        self.assertEqual(
+            self.client.post(
+                reverse("escenario_panel"),
+                {"escenario": "historico", "siguiente": reverse("gestion")},
+            ).status_code,
+            302,
+        )
+        pagina = self.client.get(reverse("gestion"))
+        self.assertContains(pagina, "Vista con histórico del panel")
+        self.assertContains(pagina, "presentacion-2025-2026-v1")
+        self.client.post(
+            reverse("escenario_panel"),
+            {"escenario": "comercial", "siguiente": reverse("gestion")},
+        )
+        self.assertNotContains(self.client.get(reverse("gestion")), "Vista con histórico del panel")
 
     def test_cerrados_no_son_pendientes_y_revocacion(self):
         pedido = self._pedido()

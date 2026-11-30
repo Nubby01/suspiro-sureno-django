@@ -150,7 +150,8 @@ class InventarioProduccionTests(TestCase):
             reverse("inventario_editar", args=[insumo.pk]),
             {"nombre": "Azúcar flor", "unidad": "kg", "stock_minimo": "1", "activo": "on", "existencia": "1"},
         )
-        self.assertEqual(edicion.status_code, 200)
+        # La unidad y la existencia no se editan desde este formulario; redirige al guardar el resto.
+        self.assertEqual(edicion.status_code, 302)
         insumo.refresh_from_db()
         self.assertEqual(insumo.unidad, "g")
         self.assertEqual(insumo.existencia, Decimal("20"))

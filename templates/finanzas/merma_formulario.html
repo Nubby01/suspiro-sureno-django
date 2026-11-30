@@ -1,0 +1,53 @@
+{% extends "panel/indice.html" %}
+{% load static interfaz %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>Registrar merma</h1>
+      <p class="fin-panel__intro">Se descuenta el inventario una sola vez. Si no hay precio de compra, queda pendiente de valorización.</p>
+    </div>
+    <div class="fin-panel__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_mermas' %}">Volver</a>
+    </div>
+  </header>
+
+  <form class="fin-formulario" method="post" novalidate>
+    {% csrf_token %}
+    <section class="fin-formulario__tarjeta">
+      <header class="fin-formulario__cabecera">
+        <span class="fin-formulario__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
+        </span>
+        <div>
+          <h2>Datos de la merma</h2>
+          <p>Insumo, cantidad, motivo y fecha del registro.</p>
+        </div>
+      </header>
+      <div class="fin-formulario__grid">
+        {% for campo in formulario %}
+          <label class="fin-campo{% if campo.name == 'motivo' %} fin-campo--ancho{% endif %}">
+            <span>{{ campo.label }}</span>
+            {{ campo }}
+            {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+            {% if campo.errors %}<em>{{ campo.errors|striptags }}</em>{% endif %}
+          </label>
+        {% endfor %}
+      </div>
+    </section>
+    <div class="fin-formulario__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_mermas' %}">Cancelar</a>
+      <button class="ui-boton ui-boton--guardar" type="submit">Registrar merma</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

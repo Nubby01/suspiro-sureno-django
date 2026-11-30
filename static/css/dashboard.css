@@ -389,16 +389,166 @@ a.dashboard-metrica:hover {
   line-height: 1.5;
 }
 
+.dashboard-finanzas__metricas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .65rem;
+}
+.dashboard-finanzas__item {
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+  min-width: 0;
+  padding: .85rem .9rem;
+  border: 1px solid #eadfce;
+  border-radius: .9rem;
+  background: #faf7f2;
+  transition: border-color .15s, box-shadow .15s;
+}
+a.dashboard-finanzas__item:hover {
+  border-color: #d8b79e;
+  box-shadow: 0 6px 16px #49382f10;
+}
+.dashboard-finanzas__item span {
+  color: var(--dash-suave);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.dashboard-finanzas__item strong {
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dash-tinta);
+  overflow-wrap: anywhere;
+}
+.dashboard-finanzas__item em {
+  color: var(--dash-suave);
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 600;
+}
+.dashboard-finanzas__item--ingresos strong { color: #2f6b4f; }
+.dashboard-finanzas__item--egresos strong { color: #9c2f2f; }
+.dashboard-finanzas__item--flujo strong { color: #a34416; }
+.dashboard-finanzas__item--mermas strong { color: #8a4b12; }
+.dashboard-finanzas__evolucion {
+  margin-top: 1rem;
+  padding-top: .85rem;
+  border-top: 1px solid #efe6da;
+}
+.dashboard-finanzas__evolucion-titulo {
+  margin: 0 0 .65rem;
+  color: var(--dash-suave);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.dashboard-finanzas__barras {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .45rem;
+  align-items: end;
+  min-height: 7.5rem;
+}
+.dashboard-finanzas__mes {
+  display: grid;
+  gap: .35rem;
+  justify-items: center;
+}
+.dashboard-finanzas__par {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: .18rem;
+  width: 100%;
+  height: 6.2rem;
+}
+.dashboard-finanzas__barra {
+  display: block;
+  width: .55rem;
+  min-height: .2rem;
+  border-radius: .35rem .35rem 0 0;
+}
+.dashboard-finanzas__barra--ingreso { background: #3f6b3a; }
+.dashboard-finanzas__barra--egreso { background: #c45c4a; }
+.dashboard-finanzas__mes > span {
+  color: var(--dash-suave);
+  font-size: .68rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+.dashboard-finanzas__leyenda {
+  display: flex;
+  gap: 1rem;
+  margin: .65rem 0 0;
+  color: var(--dash-suave);
+  font-size: .72rem;
+  font-weight: 600;
+}
+.dashboard-finanzas__leyenda span::before {
+  content: "";
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-right: .35rem;
+  border-radius: .15rem;
+  vertical-align: -.05rem;
+}
+.dashboard-finanzas__leyenda span:first-child::before { background: #3f6b3a; }
+.dashboard-finanzas__leyenda span:last-child::before { background: #c45c4a; }
+
 @media (max-width: 1100px) {
   .dashboard__metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-finanzas__metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
   .dashboard__metricas,
   .dashboard__columnas,
   .dashboard-operacion { grid-template-columns: 1fr; }
+  .dashboard__metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-finanzas__metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-finanzas__item--ventas {
+    grid-column: 1 / -1;
+  }
+  .dashboard-finanzas__barras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .55rem .35rem;
+    min-height: 8.5rem;
+  }
+  .dashboard-finanzas__par { height: 5.6rem; }
+  .dashboard-finanzas__mes > span {
+    font-size: .62rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-tarjeta__cabecera {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .dashboard-finanzas .dashboard-tarjeta__cabecera a {
+    min-height: 2.4rem;
+    display: inline-flex;
+    align-items: center;
+  }
   .dashboard__periodo-badge { white-space: normal; }
   .dashboard-cierre { flex-wrap: wrap; }
   .dashboard-cierre > a { margin-left: 3.5rem; }
+}
+@media (max-width: 420px) {
+  .dashboard-metrica > strong {
+    font-size: 1.25rem;
+  }
+  .dashboard-finanzas__item strong {
+    font-size: 1.05rem;
+  }
+  .dashboard-finanzas__barra { width: .45rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-metrica,

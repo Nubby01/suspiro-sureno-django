@@ -1,0 +1,17 @@
+{% if es_admin_panel %}
+<form class="panel-escenario" method="post" action="{% url 'escenario_panel' %}">
+  {% csrf_token %}
+  <input type="hidden" name="siguiente" value="{{ request.get_full_path }}">
+  <label class="panel-escenario__etiqueta" for="panel-escenario-select">Vista</label>
+  <select id="panel-escenario-select" name="escenario" class="panel-escenario__select" onchange="this.form.submit()" aria-label="Escenario de datos del panel">
+    <option value="comercial" {% if escenario_panel != "historico" %}selected{% endif %}>Operación habitual</option>
+    <option value="historico" {% if escenario_panel == "historico" %}selected{% endif %}>Histórico del panel</option>
+  </select>
+  {% if version_escenario_panel %}
+  <span class="panel-escenario__id" title="Identificación interna del escenario ilustrativo">{{ version_escenario_panel }}</span>
+  {% endif %}
+</form>
+{% if escenario_historico %}
+<p class="panel-escenario__aviso" role="status">Vista con histórico del panel. No reemplaza la operación comercial habitual ni certifica esas cifras como ventas verificadas.</p>
+{% endif %}
+{% endif %}

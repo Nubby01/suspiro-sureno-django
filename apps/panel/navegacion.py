@@ -23,6 +23,7 @@ GRUPOS_GESTION = (
     {
         "categoria": "Administración",
         "modulos": (
+            {"etiqueta": "Finanzas", "disponible": True, "ruta": "finanzas_gestion", "icono": "finanzas"},
             {"etiqueta": "Clientes", "disponible": True, "ruta": "clientes_gestion", "icono": "clientes"},
             {"etiqueta": "Personal", "disponible": True, "ruta": "personal", "icono": "personal"},
             {"etiqueta": "Mi cuenta", "disponible": True, "ruta": "mi_cuenta", "icono": "cuenta"},
@@ -92,6 +93,14 @@ def seccion_activa(nombre):
         "produccion_gestion": ("produccion_gestion", "produccion_gestion_detalle"),
         "produccion_trabajo": ("produccion_trabajo", "produccion_trabajo_detalle"),
         "clientes_gestion": ("clientes_gestion", "cliente_detalle"),
+        "finanzas_gestion": (
+            "finanzas_gestion",
+            "finanzas_ingresos",
+            "finanzas_egresos",
+            "finanzas_nuevo",
+            "finanzas_editar",
+            "finanzas_eliminar",
+        ),
         "catalogo_interno": ("catalogo_interno", "catalogo_nuevo", "catalogo_editar", "catalogo_estado", "catalogo_variantes", "catalogo_galeria", "catalogo_recetas"),
     }
     for seccion, rutas in grupos.items():

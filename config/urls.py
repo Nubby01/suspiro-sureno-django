@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("apps.cotizaciones.urls")),
     path("", include("apps.pedidos.urls")),
     path("", include("apps.inventario.urls")),
+    path("", include("apps.finanzas.urls")),
 ]
 
 handler403 = "apps.cuentas.views.error_403"

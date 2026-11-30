@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=prod-2">
+  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=prod-4">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -23,7 +23,7 @@
 
   <section class="prod-kpis" aria-label="Indicadores de producción">
     {% for col in columnas %}
-      <a class="prod-kpi prod-kpi--{{ col.tono }}" href="?estado={{ col.valor }}&vista={{ vista }}">
+      <a class="prod-kpi prod-kpi--{{ col.tono }}{% if estado == col.valor %} is-activa{% endif %}" href="?estado={{ col.valor }}&vista={{ vista }}">
         <span class="prod-kpi__icono" aria-hidden="true">
           {% if col.tono == "preparar" %}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h4"/></svg>
@@ -40,16 +40,12 @@
   </section>
 
   <div class="prod-panel__controles">
-    <form class="prod-filtros" method="get">
-      <input type="hidden" name="vista" value="{{ vista }}">
-      <label class="visually-hidden" for="id_estado_prod">Estado</label>
-      <select id="id_estado_prod" name="estado" onchange="this.form.submit()">
-        <option value="">Pendientes de entrega</option>
-        {% for valor, etiqueta in estados %}
-          <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
-        {% endfor %}
-      </select>
-    </form>
+    <nav class="prod-filtro-estados" aria-label="Filtrar por estado">
+      <a class="prod-filtro-estados__opcion{% if not estado %} is-activa{% endif %}" href="?vista={{ vista }}">Todos</a>
+      {% for valor, etiqueta in estados %}
+        <a class="prod-filtro-estados__opcion{% if estado == valor %} is-activa{% endif %}" href="?estado={{ valor }}&vista={{ vista }}">{{ etiqueta }}</a>
+      {% endfor %}
+    </nav>
     <div class="prod-vista" role="group" aria-label="Vista de producción">
       <a class="prod-vista__opcion{% if vista == 'tablero' %} is-activa{% endif %}" href="?vista=tablero{% if estado %}&estado={{ estado }}{% endif %}">Tablero</a>
       <a class="prod-vista__opcion{% if vista == 'listado' %} is-activa{% endif %}" href="?vista=listado{% if estado %}&estado={{ estado }}{% endif %}">Listado</a>
@@ -57,14 +53,16 @@
   </div>
 
   <nav class="prod-tabs" aria-label="Estados en móvil">
+    <a class="prod-tabs__opcion{% if not estado %} is-activa{% endif %}" href="?vista=listado">Todos</a>
     {% for col in columnas %}
-      <a class="prod-tabs__opcion{% if estado == col.valor %} is-activa{% elif not estado and forloop.first %} is-activa{% endif %}" href="?estado={{ col.valor }}&vista=listado">{{ col.etiqueta }}</a>
+      <a class="prod-tabs__opcion{% if estado == col.valor %} is-activa{% endif %}" href="?estado={{ col.valor }}&vista=listado">{{ col.etiqueta }}</a>
     {% endfor %}
   </nav>
 
   {% if vista == "tablero" %}
-    <section class="prod-tablero" aria-label="Tablero de producción">
+    <section class="prod-tablero{% if estado %} prod-tablero--filtrado{% endif %}" aria-label="Tablero de producción">
       {% for col in columnas %}
+        {% if not estado or estado == col.valor %}
         <div class="prod-columna prod-columna--{{ col.tono }}">
           <header class="prod-columna__cabecera">
             <h2>{{ col.etiqueta }}</h2>
@@ -72,7 +70,6 @@
           </header>
           <div class="prod-columna__lista">
             {% for pedido in col.pedidos %}
-              {% if not estado or pedido.estado == estado %}
               <article class="prod-card">
                 <header class="prod-card__meta">
                   <strong>{{ pedido.codigo }}</strong>
@@ -89,44 +86,73 @@
                   <div><dt>Cantidad</dt><dd>{{ pedido.unidades }}</dd></div>
                   <div><dt>Cliente</dt><dd>{{ pedido.nombre }}</dd></div>
                 </dl>
-                <a class="prod-card__accion" href="{% url ruta_detalle pedido.codigo %}">Gestionar pedido</a>
+                <a class="prod-card__accion" href="{% url ruta_detalle pedido.codigo %}" aria-label="Gestionar pedido {{ pedido.codigo }}">Gestionar</a>
               </article>
-              {% endif %}
             {% empty %}
               <p class="prod-columna__vacio">Sin pedidos en este estado.</p>
             {% endfor %}
           </div>
         </div>
+        {% endif %}
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="prod-listado" aria-label="Listado de producción">
+      {% for pedido in pedidos %}
+        <article class="prod-card prod-card--lista">
+          <header class="prod-card__meta">
+            <strong>{{ pedido.codigo }}</strong>
+            <span>{{ pedido.creada|date:"j M · H:i" }}</span>
+          </header>
+          <div class="prod-card__cuerpo">
+            <div>
+              {% if pedido.linea_principal %}
+                <h3>{{ pedido.linea_principal.nombre_producto }}</h3>
+                {% if pedido.linea_principal.detalle %}<p class="prod-card__detalle">{{ pedido.linea_principal.detalle }}</p>{% endif %}
+              {% endif %}
+              <p class="prod-card__cliente">{{ pedido.nombre }}</p>
+            </div>
+            <div class="prod-card__cant">
+              <strong>{{ pedido.unidades }}</strong>
+              <span>Cant.</span>
+            </div>
+          </div>
+          <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+        </article>
+      {% empty %}
+        <p class="prod-panel__vacio">No hay pedidos disponibles en este estado.</p>
       {% endfor %}
     </section>
   {% endif %}
 
-  <section class="prod-listado{% if vista == 'tablero' %} prod-listado--movil{% endif %}" aria-label="Listado de producción">
-    {% for pedido in pedidos %}
-      <article class="prod-card prod-card--lista">
-        <header class="prod-card__meta">
-          <strong>{{ pedido.codigo }}</strong>
-          <span>{{ pedido.creada|date:"j M · H:i" }}</span>
-        </header>
-        <div class="prod-card__cuerpo">
-          <div>
-            {% if pedido.linea_principal %}
-              <h3>{{ pedido.linea_principal.nombre_producto }}</h3>
-              {% if pedido.linea_principal.detalle %}<p class="prod-card__detalle">{{ pedido.linea_principal.detalle }}</p>{% endif %}
-            {% endif %}
-            <p class="prod-card__cliente">{{ pedido.nombre }}</p>
+  {% if vista == "tablero" %}
+    <section class="prod-listado prod-listado--movil" aria-label="Listado de producción">
+      {% for pedido in pedidos %}
+        <article class="prod-card prod-card--lista">
+          <header class="prod-card__meta">
+            <strong>{{ pedido.codigo }}</strong>
+            <span>{{ pedido.creada|date:"j M · H:i" }}</span>
+          </header>
+          <div class="prod-card__cuerpo">
+            <div>
+              {% if pedido.linea_principal %}
+                <h3>{{ pedido.linea_principal.nombre_producto }}</h3>
+                {% if pedido.linea_principal.detalle %}<p class="prod-card__detalle">{{ pedido.linea_principal.detalle }}</p>{% endif %}
+              {% endif %}
+              <p class="prod-card__cliente">{{ pedido.nombre }}</p>
+            </div>
+            <div class="prod-card__cant">
+              <strong>{{ pedido.unidades }}</strong>
+              <span>Cant.</span>
+            </div>
           </div>
-          <div class="prod-card__cant">
-            <strong>{{ pedido.unidades }}</strong>
-            <span>Cant.</span>
-          </div>
-        </div>
-        <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
-      </article>
-    {% empty %}
-      <p class="prod-panel__vacio">No hay pedidos disponibles en este estado.</p>
-    {% endfor %}
-  </section>
+          <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+        </article>
+      {% empty %}
+        <p class="prod-panel__vacio">No hay pedidos disponibles en este estado.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   <details class="prod-panel__ayuda">
     <summary>Cómo se descuenta el inventario</summary>

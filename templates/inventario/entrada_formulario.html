@@ -185,6 +185,13 @@
     function mostrarCompra() {
       if (!compra || !bloque) return;
       bloque.hidden = !compra.checked;
+      var fechaCompra = form.querySelector("[name='fecha_compra']");
+      if (fechaCompra) {
+        fechaCompra.required = compra.checked;
+        if (!compra.checked) {
+          fechaCompra.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
     }
 
     function datosInsumo() {

@@ -1,0 +1,54 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>Mermas</h1>
+      <p class="fin-panel__intro">Pérdidas de insumos con descuento de inventario y valorización cuando el costo es conocido.</p>
+    </div>
+    <div class="fin-panel__acciones">
+      <a class="ui-boton" href="{% url 'finanzas_merma_nueva' %}">Registrar merma</a>
+    </div>
+  </header>
+
+  {% include "finanzas/_filtros.html" with seccion="mermas" %}
+
+  <p class="fin-panel__rango">
+    Del {{ listado.desde|date:"j M Y" }} al {{ listado.hasta|date:"j M Y" }} ·
+    Total valorizado {{ listado.total_texto }}
+    {% if listado.pendientes %} · {{ listado.pendientes }} pendiente{{ listado.pendientes|pluralize }} de valorización{% endif %}
+  </p>
+
+  {% if listado.filas %}
+    <div class="fin-tabla fin-tabla--ancha">
+      <div class="fin-tabla__cabeza" aria-hidden="true">
+        <span>Fecha</span><span>Insumo</span><span>Cantidad</span><span>Valorización</span><span>Inventario</span>
+      </div>
+      {% for fila in listado.filas %}
+        <div class="fin-tabla__fila fin-tabla__fila--grid">
+          <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M Y" }}</time>
+          <div>
+            <strong>{{ fila.insumo }}</strong>
+            <span>{{ fila.motivo }}</span>
+          </div>
+          <em>{{ fila.cantidad }} {{ fila.unidad }}</em>
+          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.monto_texto }}</em>
+          <span>{% if fila.descuento_inventario %}Descontado{% else %}Sin descuento{% endif %}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="fin-panel__vacio">No hay mermas en este período.</p>
+  {% endif %}
+</div>
+{% endblock %}

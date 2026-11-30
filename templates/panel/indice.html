@@ -5,7 +5,7 @@
 {% block descripcion %}{{ panel.introduccion }}{% endblock %}
 
 {% block estilos_extra %}
-  <link rel="stylesheet" href="{% static 'css/panel.css' %}?v=sans-titulos-1">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}?v=escenario-2">
 {% endblock %}
 
 {% block cuerpo %}
@@ -30,6 +30,7 @@
         </section>
       </details>
       {% endif %}
+      {% include "panel/_escenario_selector.html" %}
       <form class="panel-salir" method="post" action="{% url 'salir' %}">
         {% csrf_token %}
         <button class="ui-boton ui-boton--aviso" type="submit">Cerrar sesión</button>

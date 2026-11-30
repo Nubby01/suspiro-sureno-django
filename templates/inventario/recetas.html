@@ -3,52 +3,120 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=kpi-iconos-3">
 {% endblock %}
 
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
+<div class="inv-panel inv-recetas">
+  <header class="inv-panel__cabecera">
+    <div>
+      <p class="inv-panel__kicker">Gestión / Inventario</p>
+      <h1>Recetas</h1>
+      <p class="inv-panel__intro">Define los ingredientes por producto. Sin receta completa no se puede descontar stock al preparar.</p>
+    </div>
+  </header>
+
   {% include "inventario/_pestanas.html" %}
-  <p class="interno__acciones" style="margin-top:1rem">
-    <a class="ui-boton ui-boton--guardar" href="{% url 'inventario_receta_nueva' %}">Agregar ingrediente</a>
-  </p>
-  <ul class="cuenta-lista">
-    {% for producto in productos %}
-      <li>
-        <strong>{{ producto.nombre }}</strong>
-        {% if producto.slug == slug_rollitos %}
-          <span>Pendiente de resolución. La caja no usa una receta única y no se configuran ingredientes aquí.</span>
-        {% elif not producto.recetas.all %}
-          <span>Pendiente de configuración.</span>
-        {% else %}
-          {% for receta in producto.recetas.all %}
-            <span>
-              {% if receta.variante %}Variante {{ receta.variante.nombre|default:"inicial" }}{% else %}Producto{% endif %}.
-              Rinde {{ receta.rendimiento }}.
-            </span>
-            {% for ingrediente in receta.ingredientes.all %}
-              <span>{{ ingrediente.insumo.nombre }}: {{ ingrediente.cantidad }} {{ ingrediente.insumo.get_unidad_display }}</span>
-              <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="accion" value="quitar">
-                <input type="hidden" name="ingrediente" value="{{ ingrediente.pk }}">
-                <button
-                  class="panel-enviar ui-boton ui-boton--aviso"
-                  type="submit"
-                  data-confirm="1"
-                  data-confirm-accion="quitar"
-                  data-confirm-titulo="¿Quitar ingrediente?"
-                  data-confirm-nombre="{{ ingrediente.insumo.nombre }}"
-                  data-confirm-detalle="Estás a punto de quitar {{ ingrediente.insumo.nombre }} de la receta."
-                  data-confirm-aviso="Esta acción no se puede deshacer."
-                  data-confirm-etiqueta="Quitar ingrediente"
-                >Quitar {{ ingrediente.insumo.nombre }}</button>
-              </form>
-            {% empty %}
-              <span>Pendiente de configuración.</span>
-            {% endfor %}
-          {% endfor %}
+
+  <div class="inv-acciones">
+    <a class="inv-acciones__entrada" href="{% url 'inventario_receta_nueva' %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Agregar ingrediente
+    </a>
+  </div>
+
+  <section class="inv-lista inv-recetas__lista-bloque">
+    <div class="inv-lista__cabecera">
+      <h2>Productos</h2>
+      {% if busqueda %}<span>{{ productos|length }} resultado{{ productos|length|pluralize }}</span>{% endif %}
+    </div>
+
+    <form class="inv-filtros inv-recetas__filtros" method="get" role="search">
+      <label class="visually-hidden" for="id_q_recetas">Buscar producto</label>
+      <div class="inv-filtros__buscar">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="id_q_recetas" type="search" name="q" value="{{ busqueda }}" placeholder="Buscar producto..." autocomplete="off">
+      </div>
+      <div class="inv-filtros__acciones">
+        {% if busqueda %}
+          <a class="inv-filtros__limpiar" href="{% url 'inventario_recetas' %}">Limpiar</a>
         {% endif %}
-      </li>
-    {% endfor %}
-  </ul>
+        <button class="inv-filtros__aplicar" type="submit">Buscar</button>
+      </div>
+    </form>
+
+    {% if productos %}
+      <div class="inv-recetas__lista">
+        {% for producto in productos %}
+          <article class="inv-recetas__tarjeta">
+            <header class="inv-recetas__cabecera">
+              <div>
+                <h2>{{ producto.nombre }}</h2>
+                {% if producto.slug == slug_rollitos %}
+                  <p class="inv-recetas__estado inv-recetas__estado--aviso">Pendiente de resolución: la caja no usa una receta única.</p>
+                {% elif not producto.recetas.all %}
+                  <p class="inv-recetas__estado inv-recetas__estado--aviso">Pendiente de configuración.</p>
+                {% else %}
+                  <p class="inv-recetas__estado">{{ producto.recetas.all|length }} receta{{ producto.recetas.all|length|pluralize }} configurada{{ producto.recetas.all|length|pluralize }}.</p>
+                {% endif %}
+              </div>
+              {% if producto.slug != slug_rollitos %}
+                <a class="inv-recetas__enlace" href="{% url 'inventario_receta_nueva' %}?producto={{ producto.pk }}">Añadir</a>
+              {% endif %}
+            </header>
+
+            {% if producto.slug != slug_rollitos %}
+              {% for receta in producto.recetas.all %}
+                <section class="inv-recetas__bloque">
+                  <div class="inv-recetas__bloque-cabeza">
+                    <strong>{% if receta.variante %}Variante {{ receta.variante.nombre|default:"inicial" }}{% else %}Producto base{% endif %}</strong>
+                    <span>Rinde {{ receta.rendimiento }}</span>
+                  </div>
+                  {% if receta.ingredientes.all %}
+                    <ul class="inv-recetas__ingredientes">
+                      {% for ingrediente in receta.ingredientes.all %}
+                        <li>
+                          <div>
+                            <strong>{{ ingrediente.insumo.nombre }}</strong>
+                            <span>{{ ingrediente.cantidad }} {{ ingrediente.insumo.get_unidad_display }}</span>
+                          </div>
+                          <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="quitar">
+                            <input type="hidden" name="ingrediente" value="{{ ingrediente.pk }}">
+                            <button
+                              class="inv-recetas__quitar"
+                              type="submit"
+                              data-confirm="1"
+                              data-confirm-accion="quitar"
+                              data-confirm-titulo="¿Quitar ingrediente?"
+                              data-confirm-nombre="{{ ingrediente.insumo.nombre }}"
+                              data-confirm-detalle="Estás a punto de quitar {{ ingrediente.insumo.nombre }} de la receta."
+                              data-confirm-aviso="Esta acción no se puede deshacer."
+                              data-confirm-etiqueta="Quitar ingrediente"
+                            >Quitar</button>
+                          </form>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  {% else %}
+                    <p class="inv-recetas__vacio">Pendiente de configuración.</p>
+                  {% endif %}
+                </section>
+              {% empty %}
+                <p class="inv-recetas__vacio">Todavía no hay ingredientes para este producto.</p>
+              {% endfor %}
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% elif busqueda %}
+      <p class="inv-lista__vacio">No hay productos que coincidan con «{{ busqueda }}».</p>
+    {% else %}
+      <p class="inv-lista__vacio">Todavía no hay productos para configurar recetas.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

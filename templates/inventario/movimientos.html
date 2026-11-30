@@ -1,33 +1,282 @@
 {% extends "panel/indice.html" %}
-{% load static %}
+{% load static marcadores %}
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=kpi-iconos-3">
 {% endblock %}
 
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
+<div class="inv-panel inv-mov">
+  <header class="inv-panel__cabecera">
+    <div>
+      <p class="inv-panel__kicker">Gestión / Inventario</p>
+      <h1>Movimientos</h1>
+      <p class="inv-panel__intro">Consulta el historial de entradas, consumos y ajustes de tus insumos.</p>
+    </div>
+  </header>
+
   {% include "inventario/_pestanas.html" %}
-  <p class="interno__acciones" style="margin-top:1rem">
-    <a class="ui-boton ui-boton--guardar" href="{% url 'inventario_entrada' %}">Registrar entrada</a>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_ajuste' %}">Registrar ajuste</a>
-  </p>
-  {% if movimientos %}
-    <ul class="cuenta-lista">
-      {% for movimiento in movimientos %}
-        <li>
-          <span>{{ movimiento.creada|date:"d-m-Y H:i" }}</span>
-          <strong>{{ movimiento.insumo.nombre }}</strong>
-          <span>{{ movimiento.get_tipo_display }}</span>
-          <span>{{ movimiento.cantidad }}</span>
-          <span>Quedó en {{ movimiento.existencia_resultante }}</span>
-          <span>{{ movimiento.motivo }}</span>
-          {% if movimiento.usuario %}<span>{{ movimiento.usuario.get_username }}</span>{% endif %}
-          {% if movimiento.pedido %}<span>Pedido {{ movimiento.pedido.codigo }}</span>{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Todavía no hay movimientos.</p>
-  {% endif %}
+
+  <div class="inv-acciones inv-mov__acciones">
+    <a class="inv-acciones__entrada" href="{% url 'inventario_entrada' %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Registrar entrada
+    </a>
+    <a class="inv-acciones__secundaria" href="{% url 'inventario_ajuste' %}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg>
+      Registrar ajuste
+    </a>
+  </div>
+
+  <section class="inv-mov__kpis" aria-label="Resumen del período filtrado">
+    <article class="inv-mov__kpi">
+      <span class="inv-mov__kpi-icono inv-mov__kpi-icono--entrada" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+      </span>
+      <div>
+        <span>Entradas</span>
+        <strong>{% if conteos.entradas %}{{ conteos.entradas }}{% else %}—{% endif %}</strong>
+        <em>En el periodo</em>
+      </div>
+    </article>
+    <article class="inv-mov__kpi">
+      <span class="inv-mov__kpi-icono inv-mov__kpi-icono--consumo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m7 14 5 5 5-5"/></svg>
+      </span>
+      <div>
+        <span>Consumos</span>
+        <strong>{% if conteos.consumos %}{{ conteos.consumos }}{% else %}—{% endif %}</strong>
+        <em>En el periodo</em>
+      </div>
+    </article>
+    <article class="inv-mov__kpi">
+      <span class="inv-mov__kpi-icono inv-mov__kpi-icono--ajuste" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg>
+      </span>
+      <div>
+        <span>Ajustes</span>
+        <strong>{% if conteos.ajustes %}{{ conteos.ajustes }}{% else %}—{% endif %}</strong>
+        <em>En el periodo</em>
+      </div>
+    </article>
+  </section>
+
+  <section class="inv-lista inv-mov__lista">
+    <div class="inv-lista__cabecera">
+      <h2>Historial de movimientos</h2>
+    </div>
+
+    <form class="inv-filtros inv-mov__filtros" method="get" role="search" data-mov-filtros>
+      <label class="visually-hidden" for="id_q_mov">Buscar insumo</label>
+      <div class="inv-filtros__buscar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="id_q_mov" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo...">
+      </div>
+      <button type="button" class="inv-mov__filtro-toggle" data-mov-toggle-filtros aria-expanded="false" aria-controls="inv-mov-filtros-extra">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span class="visually-hidden">Filtros</span>
+      </button>
+      <div id="inv-mov-filtros-extra" class="inv-mov__filtros-extra">
+        <label class="visually-hidden" for="id_tipo_mov">Tipo</label>
+        <select id="id_tipo_mov" name="tipo" class="inv-filtros__select">
+          <option value="">Todos los tipos</option>
+          <option value="entrada" {% if tipo == "entrada" %}selected{% endif %}>Entradas</option>
+          <option value="consumo" {% if tipo == "consumo" %}selected{% endif %}>Consumos</option>
+          <option value="ajuste" {% if tipo == "ajuste" %}selected{% endif %}>Ajustes</option>
+        </select>
+        <label class="inv-mov__fechas">
+          <span class="visually-hidden">Desde</span>
+          {% now "Y" as anio_actual %}
+          <input type="date" name="desde" value="{{ fecha_desde }}" class="inv-filtros__select" aria-label="Fecha desde" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+        </label>
+        <label class="inv-mov__fechas">
+          <span class="visually-hidden">Hasta</span>
+          <input type="date" name="hasta" value="{{ fecha_hasta }}" class="inv-filtros__select" aria-label="Fecha hasta" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+        </label>
+        <div class="inv-filtros__acciones">
+          {% if hay_filtros %}
+            <a class="inv-filtros__limpiar" href="{% url 'inventario_movimientos' %}">Limpiar</a>
+          {% endif %}
+          <button class="inv-filtros__aplicar" type="submit">Filtrar</button>
+        </div>
+      </div>
+    </form>
+
+    {% if filas %}
+      <div class="inv-mov__tabla" aria-label="Historial de movimientos">
+        <div class="inv-mov__tabla-cabeza" aria-hidden="true">
+          <span>Fecha</span>
+          <span>Insumo</span>
+          <span>Tipo</span>
+          <span>Cantidad</span>
+          <span>Stock final</span>
+          <span>Detalle</span>
+        </div>
+        {% for fila in filas %}
+          <div class="inv-mov__tabla-fila">
+            <time datetime="{{ fila.fecha|date:'c' }}">{{ fila.fecha|date:"d-m-Y H:i" }}</time>
+            <strong>{{ fila.insumo }}</strong>
+            <span class="inv-mov__pill inv-mov__pill--{{ fila.tipo }}">{{ fila.tipo_corto }}</span>
+            <span class="inv-mov__cant{% if fila.es_negativo %} is-negativa{% endif %}">{{ fila.cantidad_texto }}</span>
+            <span class="inv-mov__stock">{{ fila.stock_final }}</span>
+            <button
+              type="button"
+              class="inv-mov__ver"
+              data-abrir-movimiento
+              data-fecha="{{ fila.fecha|date:'j \d\e F \d\e Y' }} · {{ fila.fecha|date:'H:i' }}"
+              data-insumo="{{ fila.insumo }}"
+              data-tipo="{{ fila.tipo_largo }}"
+              data-tipo-corto="{{ fila.tipo_corto }}"
+              data-clase="{{ fila.tipo }}"
+              data-anterior="{{ fila.stock_anterior }}"
+              data-movimiento="{{ fila.cantidad_texto }}"
+              data-negativo="{% if fila.es_negativo %}1{% else %}0{% endif %}"
+              data-final="{{ fila.stock_final }}"
+              data-motivo="{{ fila.motivo|sin_marcador }}"
+              data-responsable="{{ fila.responsable }}"
+              data-pedido="{{ fila.pedido_codigo }}"
+              data-pedido-url="{{ fila.pedido_url }}"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="inv-mov__tarjetas" aria-label="Historial móvil">
+        {% for grupo in grupos %}
+          <p class="inv-mov__grupo-fecha">{{ grupo.fecha|date:"j \d\e F \d\e Y" }}</p>
+          {% for fila in grupo.filas %}
+            <button
+              type="button"
+              class="inv-mov__tarjeta"
+              data-abrir-movimiento
+              data-fecha="{{ fila.fecha|date:'j \d\e F \d\e Y' }} · {{ fila.fecha|date:'H:i' }}"
+              data-insumo="{{ fila.insumo }}"
+              data-tipo="{{ fila.tipo_largo }}"
+              data-tipo-corto="{{ fila.tipo_corto }}"
+              data-clase="{{ fila.tipo }}"
+              data-anterior="{{ fila.stock_anterior }}"
+              data-movimiento="{{ fila.cantidad_texto }}"
+              data-negativo="{% if fila.es_negativo %}1{% else %}0{% endif %}"
+              data-final="{{ fila.stock_final }}"
+              data-motivo="{{ fila.motivo|sin_marcador }}"
+              data-responsable="{{ fila.responsable }}"
+              data-pedido="{{ fila.pedido_codigo }}"
+              data-pedido-url="{{ fila.pedido_url }}"
+            >
+              <div class="inv-mov__tarjeta-arriba">
+                <div>
+                  <strong>{{ fila.insumo }}</strong>
+                  <span>{{ fila.fecha|date:"H:i" }}{% if fila.pedido_codigo %} · {{ fila.pedido_codigo }}{% endif %}</span>
+                </div>
+                <span class="inv-mov__pill inv-mov__pill--{{ fila.tipo }}">{{ fila.tipo_corto }}</span>
+              </div>
+              <div class="inv-mov__tarjeta-datos">
+                <div>
+                  <span>Cantidad</span>
+                  <em class="{% if fila.es_negativo %}is-negativa{% endif %}">{{ fila.cantidad_texto }}</em>
+                </div>
+                <div>
+                  <span>Stock final</span>
+                  <em>{{ fila.stock_final }}</em>
+                </div>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+            </button>
+          {% endfor %}
+        {% endfor %}
+      </div>
+
+      {% if pagina.paginator.num_pages > 1 %}
+        <nav class="inv-mov__paginacion" aria-label="Paginación de movimientos">
+          {% if pagina.has_previous %}
+            <a href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" aria-label="Anterior">‹</a>
+          {% endif %}
+          {% for num in pagina.paginator.page_range %}
+            {% if num == pagina.number %}
+              <span aria-current="page">{{ num }}</span>
+            {% elif num == 1 or num == pagina.paginator.num_pages or num >= pagina.number|add:"-1" and num <= pagina.number|add:"1" %}
+              <a href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}pagina={{ num }}">{{ num }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if pagina.has_next %}
+            <a href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" aria-label="Siguiente">›</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="inv-lista__vacio">Todavía no hay movimientos{% if hay_filtros %} con estos filtros{% endif %}.</p>
+    {% endif %}
+  </section>
+</div>
+
+<dialog class="inv-mov-dialogo" id="detalle-movimiento" aria-labelledby="detalle-movimiento-titulo">
+  <form method="dialog" class="inv-mov-dialogo__caja">
+    <header class="inv-mov-dialogo__cabecera">
+      <div>
+        <h2 id="detalle-movimiento-titulo">Detalle del movimiento</h2>
+        <p data-mov-fecha></p>
+      </div>
+      <button type="submit" class="inv-mov-dialogo__cerrar" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="inv-mov-dialogo__insumo">
+      <span class="inv-mov-dialogo__icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+      </span>
+      <div>
+        <strong data-mov-insumo></strong>
+        <span data-mov-tipo></span>
+      </div>
+    </div>
+
+    <div class="inv-mov-dialogo__metricas">
+      <div>
+        <span>Stock anterior</span>
+        <strong data-mov-anterior></strong>
+      </div>
+      <div>
+        <span>Movimiento</span>
+        <strong data-mov-cantidad></strong>
+      </div>
+      <div>
+        <span>Stock final</span>
+        <strong data-mov-final></strong>
+      </div>
+    </div>
+
+    <dl class="inv-mov-dialogo__datos">
+      <div>
+        <dt>Motivo del movimiento</dt>
+        <dd data-mov-motivo></dd>
+      </div>
+      <div>
+        <dt>Registrado por</dt>
+        <dd data-mov-responsable></dd>
+      </div>
+      <div data-mov-pedido-bloque hidden>
+        <dt>Pedido asociado</dt>
+        <dd>
+          <a data-mov-pedido-enlace href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg>
+            <span data-mov-pedido></span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+        </dd>
+      </div>
+    </dl>
+
+    <button type="submit" class="inv-mov-dialogo__accion">Cerrar</button>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/movimientos-inventario.js' %}?v=mov-1" defer></script>
 {% endblock %}

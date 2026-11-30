@@ -24,7 +24,8 @@
       </article>
     {% endfor %}
     <p><strong>{{ cotizacion.total_texto }}</strong></p>
-    {% if cotizacion.observaciones %}<p>Observaciones: {{ cotizacion.observaciones }}</p>{% endif %}
+    {% load marcadores %}
+    {% if cotizacion.observaciones|tiene_texto_operativo %}<p>Observaciones: {{ cotizacion.observaciones|sin_marcador }}</p>{% endif %}
     {% if cotizacion.motivo %}<p>Motivo: {{ cotizacion.motivo }}</p>{% endif %}
     <div class="cotizacion-acciones">
       <a class="boton-cuenta ui-boton" href="{% url 'cotizacion_pdf' cotizacion.token %}">Descargar PDF</a>

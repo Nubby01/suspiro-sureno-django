@@ -1,0 +1,156 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>Finanzas</h1>
+      <p class="fin-panel__intro">Flujo de caja, costos, mermas y resultado operativo. Solo administradora.</p>
+    </div>
+    <div class="fin-panel__acciones">
+      <a class="ui-boton" href="{% url 'finanzas_nuevo' %}">Registrar movimiento</a>
+    </div>
+  </header>
+
+  {% include "finanzas/_filtros.html" with seccion="resumen" %}
+
+  <p class="fin-panel__rango">Del {{ resumen.desde|date:"j M Y" }} al {{ resumen.hasta|date:"j M Y" }}.</p>
+
+  <section class="fin-kpis" aria-label="Indicadores financieros">
+    <article class="fin-kpi fin-kpi--ingresos">
+      <span>Ingresos</span>
+      <strong>{{ resumen.ingresos_texto }}</strong>
+      <em>{{ resumen.ventas }} venta{{ resumen.ventas|pluralize }}</em>
+    </article>
+    <article class="fin-kpi fin-kpi--egresos">
+      <span>Egresos de caja</span>
+      <strong>{{ resumen.egresos_texto }}</strong>
+      <em>Compras y gastos del período</em>
+    </article>
+    <article class="fin-kpi fin-kpi--saldo">
+      <span>Flujo neto</span>
+      <strong>{{ resumen.flujo_texto }}</strong>
+      <em>Ticket {{ resumen.ticket_texto }}</em>
+    </article>
+    <article class="fin-kpi">
+      <span>Margen bruto</span>
+      <strong>{{ resumen.margen_bruto_texto }}</strong>
+      <em>Ventas − costos producción</em>
+    </article>
+    <article class="fin-kpi">
+      <span>Resultado operativo</span>
+      <strong>{{ resumen.resultado_operativo_texto }}</strong>
+      <em>Tras gastos y mermas</em>
+    </article>
+    <article class="fin-kpi">
+      <span>Mermas</span>
+      <strong>{{ resumen.mermas_valorizadas_texto }}</strong>
+      <em>{% if resumen.mermas_pendientes %}{{ resumen.mermas_pendientes }} pendiente{{ resumen.mermas_pendientes|pluralize }}{% else %}{{ resumen.mermas_count }} registro{{ resumen.mermas_count|pluralize }}{% endif %}</em>
+    </article>
+  </section>
+
+  <section class="fin-desglose" aria-label="Desglose">
+    <div>
+      <h2>Ingresos</h2>
+      <ul>
+        <li><span>Ventas por pedido</span><strong>{{ resumen.ingresos_ventas_texto }}</strong></li>
+        <li><span>Movimientos manuales</span><strong>{{ resumen.ingresos_manuales_texto }}</strong></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Egresos y costos</h2>
+      <ul>
+        <li><span>Compras de insumos</span><strong>{{ resumen.egresos_compras_texto }}</strong></li>
+        <li><span>Gastos operativos</span><strong>{{ resumen.egresos_operativos_texto }}</strong></li>
+        <li><span>Costos de producción</span><strong>{{ resumen.costos_produccion_texto }}</strong></li>
+        {% if resumen.costos_pendientes %}
+          <li><span>Costos sin valorizar</span><strong>{{ resumen.costos_pendientes }} pendiente{{ resumen.costos_pendientes|pluralize }}</strong></li>
+        {% endif %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="fin-grafico" aria-label="Evolución financiera mensual">
+    <div class="fin-seccion__cabeza">
+      <h2>Evolución mensual</h2>
+      <span>Ingresos vs egresos de caja</span>
+    </div>
+    {% if evolucion %}
+      <div class="fin-barras">
+        {% for punto in evolucion %}
+          <div class="fin-barras__mes">
+            <div class="fin-barras__par">
+              <span class="fin-barras__ingreso" style="--h: {{ punto.ingresos_pct }}%;" title="Ingresos {{ punto.ingresos_texto }}"></span>
+              <span class="fin-barras__egreso" style="--h: {{ punto.egresos_pct }}%;" title="Egresos {{ punto.egresos_texto }}"></span>
+            </div>
+            <em>{{ punto.etiqueta }}</em>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="fin-grafico__leyenda"><span class="fin-leyenda fin-leyenda--ingreso">Ingresos</span><span class="fin-leyenda fin-leyenda--egreso">Egresos</span></p>
+    {% else %}
+      <p class="fin-panel__vacio">Sin datos para graficar.</p>
+    {% endif %}
+  </section>
+
+  <div class="fin-columnas">
+    <section>
+      <div class="fin-seccion__cabeza">
+        <h2>Últimos ingresos</h2>
+        <a class="fin-enlace" href="{% url 'finanzas_ingresos' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}">Ver todos</a>
+      </div>
+      {% if ingresos.filas %}
+        <div class="fin-tabla">
+          {% for fila in ingresos.filas|slice:":6" %}
+            <div class="fin-tabla__fila">
+              <div>
+                <strong>{{ fila.concepto }}</strong>
+                <span>{{ fila.detalle }}</span>
+              </div>
+              <div class="fin-tabla__meta">
+                <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M" }}</time>
+                <em>{{ fila.monto_texto }}</em>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="fin-panel__vacio">No hay ingresos en este período.</p>
+      {% endif %}
+    </section>
+    <section>
+      <div class="fin-seccion__cabeza">
+        <h2>Últimos egresos</h2>
+        <a class="fin-enlace" href="{% url 'finanzas_egresos' %}?periodo={{ filtros.periodo }}&origen={{ filtros.origen }}">Ver todos</a>
+      </div>
+      {% if egresos.filas %}
+        <div class="fin-tabla">
+          {% for fila in egresos.filas|slice:":6" %}
+            <div class="fin-tabla__fila">
+              <div>
+                <strong>{{ fila.concepto }}</strong>
+                <span>{{ fila.detalle }}</span>
+              </div>
+              <div class="fin-tabla__meta">
+                <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M" }}</time>
+                <em>{{ fila.monto_texto }}</em>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="fin-panel__vacio">No hay egresos en este período.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

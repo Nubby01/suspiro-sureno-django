@@ -13,6 +13,7 @@ from apps.panel.views import (
     CatalogoInternoView,
     ClienteDetalleView,
     ClientesView,
+    EscenarioPanelView,
     GestionView,
     PersonalView,
     TrabajoView,
@@ -23,6 +24,7 @@ from .views import CambiarClaveView, IngresoView, MiCuentaView, RegistroView, Sa
 # Sin namespace: los nombres quedan disponibles para el encabezado.
 urlpatterns = [
     path("cuenta/gestion/alertas-stock/", AlertasInventarioView.as_view(), name="alertas_stock"),
+    path("cuenta/gestion/escenario/", EscenarioPanelView.as_view(), name="escenario_panel"),
     path("cuenta/registro/", RegistroView.as_view(), name="registro"),
     path("cuenta/ingresar/", IngresoView.as_view(), name="ingresar"),
     path("cuenta/salir/", SalirView.as_view(), name="salir"),

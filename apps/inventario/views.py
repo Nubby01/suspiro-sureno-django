@@ -9,6 +9,7 @@ from datetime import datetime, time, timedelta
 from django.utils import timezone
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views import View
 
 from apps.catalogo.models import Producto
@@ -357,17 +358,137 @@ class AjusteView(_MovimientoView):
     plantilla_intro = "El ajuste queda auditado con motivo y responsable. No deja existencia negativa."
 
 
+def _formato_cantidad_mov(valor):
+    from decimal import Decimal
+
+    texto = f"{Decimal(valor):f}"
+    if "." in texto:
+        texto = texto.rstrip("0").rstrip(".")
+    return texto or "0"
+
+
+def _etiqueta_tipo_mov(tipo):
+    if tipo == MovimientoInventario.Tipo.CONSUMO:
+        return "Consumo"
+    if tipo == MovimientoInventario.Tipo.ENTRADA:
+        return "Entrada"
+    if tipo == MovimientoInventario.Tipo.AJUSTE:
+        return "Ajuste"
+    return tipo
+
+
+def _responsable_mov(usuario):
+    if not usuario:
+        return "—"
+    nombre = (usuario.get_full_name() or "").strip()
+    if nombre:
+        return nombre
+    if getattr(usuario, "rol", "") == Usuario.Rol.ADMINISTRADORA or usuario.is_superuser:
+        return "Administradora"
+    return usuario.get_username()
+
+
+def _fila_movimiento(movimiento):
+    cantidad = movimiento.cantidad
+    anterior = movimiento.existencia_resultante - cantidad
+    tipo_corto = _etiqueta_tipo_mov(movimiento.tipo)
+    cantidad_texto = _formato_cantidad_mov(cantidad)
+    if cantidad > 0 and not cantidad_texto.startswith("+"):
+        cantidad_texto = f"+{cantidad_texto}"
+    return {
+        "id": movimiento.pk,
+        "fecha": movimiento.creada,
+        "insumo": movimiento.insumo.nombre,
+        "unidad": movimiento.insumo.get_unidad_display(),
+        "tipo": movimiento.tipo,
+        "tipo_corto": tipo_corto,
+        "tipo_largo": movimiento.get_tipo_display(),
+        "cantidad": cantidad,
+        "cantidad_texto": cantidad_texto,
+        "es_negativo": cantidad < 0,
+        "stock_anterior": _formato_cantidad_mov(anterior),
+        "stock_final": _formato_cantidad_mov(movimiento.existencia_resultante),
+        "motivo": movimiento.motivo,
+        "responsable": _responsable_mov(movimiento.usuario),
+        "pedido_codigo": movimiento.pedido.codigo if movimiento.pedido_id else "",
+        "pedido_url": (
+            reverse("pedido_gestion", args=[movimiento.pedido.codigo])
+            if movimiento.pedido_id
+            else ""
+        ),
+    }
+
+
 class MovimientosView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
+        busqueda = (request.GET.get("q") or "").strip()
+        tipo = (request.GET.get("tipo") or "").strip()
+        fecha_desde = (request.GET.get("desde") or "").strip()
+        fecha_hasta = (request.GET.get("hasta") or "").strip()
+
+        consulta = MovimientoInventario.objects.select_related("insumo", "usuario", "pedido")
+        if busqueda:
+            consulta = consulta.filter(insumo__nombre__icontains=busqueda)
+        if tipo in {
+            MovimientoInventario.Tipo.ENTRADA,
+            MovimientoInventario.Tipo.AJUSTE,
+            MovimientoInventario.Tipo.CONSUMO,
+        }:
+            consulta = consulta.filter(tipo=tipo)
+        if fecha_desde:
+            try:
+                inicio = timezone.make_aware(datetime.combine(datetime.strptime(fecha_desde, "%Y-%m-%d").date(), time.min))
+                consulta = consulta.filter(creada__gte=inicio)
+            except ValueError:
+                fecha_desde = ""
+        if fecha_hasta:
+            try:
+                dia = datetime.strptime(fecha_hasta, "%Y-%m-%d").date()
+                fin = timezone.make_aware(datetime.combine(dia + timedelta(days=1), time.min))
+                consulta = consulta.filter(creada__lt=fin)
+            except ValueError:
+                fecha_hasta = ""
+
+        conteos = {
+            "entradas": consulta.filter(tipo=MovimientoInventario.Tipo.ENTRADA).count(),
+            "consumos": consulta.filter(tipo=MovimientoInventario.Tipo.CONSUMO).count(),
+            "ajustes": consulta.filter(tipo=MovimientoInventario.Tipo.AJUSTE).count(),
+        }
+        pagina = Paginator(consulta.order_by("-creada", "-pk"), 20).get_page(request.GET.get("pagina"))
+        filas = [_fila_movimiento(mov) for mov in pagina.object_list]
+
+        grupos = []
+        for fila in filas:
+            clave = timezone.localtime(fila["fecha"]).date()
+            if not grupos or grupos[-1]["fecha"] != clave:
+                grupos.append({"fecha": clave, "filas": [fila]})
+            else:
+                grupos[-1]["filas"].append(fila)
+
+        parametros = request.GET.copy()
+        parametros.pop("pagina", None)
         return render(
             request,
             "inventario/movimientos.html",
             {
-                "panel": _panel("gestion", "Movimientos", "Cada entrada, ajuste y consumo queda registrado."),
+                "panel": _panel(
+                    "gestion",
+                    "Movimientos",
+                    "Consulta el historial de entradas, consumos y ajustes de tus insumos.",
+                ),
                 "cuenta": request.user,
-                "movimientos": MovimientoInventario.objects.select_related("insumo", "usuario", "pedido"),
+                "pagina": pagina,
+                "filas": filas,
+                "grupos": grupos,
+                "conteos": conteos,
+                "busqueda": busqueda,
+                "tipo": tipo,
+                "fecha_desde": fecha_desde,
+                "fecha_hasta": fecha_hasta,
+                "hay_filtros": bool(busqueda or tipo or fecha_desde or fecha_hasta),
+                "filtros_url": parametros.urlencode(),
                 "pestana_inventario": "movimientos",
             },
         )
@@ -377,11 +498,15 @@ class ReporteConsumosView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
+        from apps.panel.demostracion import criterio_demo
+
         formulario = ConsumosFiltroForm(request.GET)
         consulta = MovimientoInventario.objects.filter(tipo=MovimientoInventario.Tipo.CONSUMO)
         resumen = []
         if formulario.is_valid():
             datos = formulario.cleaned_data
+            if not datos.get("incluir_demo"):
+                consulta = consulta.exclude(criterio_demo("pedido__cotizacion__observaciones"))
             if datos["fecha_inicial"]:
                 inicio = timezone.make_aware(datetime.combine(datos["fecha_inicial"], time.min))
                 consulta = consulta.filter(creada__gte=inicio)
@@ -415,7 +540,12 @@ class RecetasView(RequiereRolMixin, View):
     roles = (Usuario.Rol.ADMINISTRADORA,)
 
     def get(self, request):
-        productos = Producto.objects.prefetch_related("recetas__ingredientes__insumo", "recetas__variante").order_by("nombre")
+        busqueda = (request.GET.get("q") or "").strip()
+        productos = Producto.objects.prefetch_related(
+            "recetas__ingredientes__insumo", "recetas__variante"
+        ).order_by("nombre")
+        if busqueda:
+            productos = productos.filter(nombre__icontains=busqueda)
         return render(
             request,
             "inventario/recetas.html",
@@ -427,6 +557,7 @@ class RecetasView(RequiereRolMixin, View):
                 ),
                 "cuenta": request.user,
                 "productos": productos,
+                "busqueda": busqueda,
                 "slug_rollitos": "rollitos-de-sabores",
                 "pestana_inventario": "recetas",
             },
@@ -477,7 +608,7 @@ class RecetaNuevaView(RequiereRolMixin, View):
             request,
             "inventario/receta_formulario.html",
             {
-                "panel": _panel("gestion", "Configurar receta", "Indica solo cantidades confirmadas. No hay recetas de ejemplo."),
+                "panel": _panel("gestion", "Configurar receta", "Indica solo las cantidades confirmadas de cada insumo."),
                 "cuenta": request.user,
                 "formulario": formulario,
             },

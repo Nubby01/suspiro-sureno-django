@@ -1,19 +1,27 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Max, Q, Sum
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
+from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from apps.catalogo.consultas import formato_clp
 from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import RequiereRolMixin
-from .demostracion import filtro_demo
+from .demostracion import (
+    ESCENARIO_COMERCIAL,
+    ESCENARIO_HISTORICO,
+    filtro_demo,
+    guardar_escenario,
+    origen_finanzas_desde_request,
+)
 from .forms import AyudanteForm
 from .listado import listado_interno
 from .navegacion import contexto_panel
 from .resumen import resumen_gestion
-from .dashboard import dashboard_gestion, dashboard_trabajo
+from .dashboard import dashboard_gestion, dashboard_trabajo, estado_financiero_inicio
 
 
 def _iniciales_cliente(cliente):
@@ -45,9 +53,33 @@ class GestionView(_PanelView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto["resumen"] = resumen_gestion()
-        contexto["comercial"] = dashboard_gestion()
+        contexto["resumen"] = resumen_gestion(request=self.request)
+        contexto["comercial"] = dashboard_gestion(request=self.request)
+        periodo = self.request.GET.get("periodo", "30")
+        origen = origen_finanzas_desde_request(self.request)
+        contexto["finanzas"] = estado_financiero_inicio(
+            periodo=periodo, origen=origen, request=self.request
+        )
         return contexto
+
+
+class EscenarioPanelView(RequiereRolMixin, View):
+    """Selector global comercial / histórico (sesión). Solo administradora."""
+
+    roles = (Usuario.Rol.ADMINISTRADORA,)
+
+    def post(self, request, *args, **kwargs):
+        valor = request.POST.get("escenario") or request.GET.get("escenario") or ESCENARIO_COMERCIAL
+        guardar_escenario(request, valor)
+        siguiente = request.POST.get("siguiente") or request.META.get("HTTP_REFERER") or reverse_lazy("gestion")
+        if valor == ESCENARIO_HISTORICO:
+            messages.info(
+                request,
+                "Vista con histórico del panel. Los totales pueden incluir actividad ilustrativa; no sustituye la operación habitual.",
+            )
+        else:
+            messages.info(request, "Vista de operación habitual: el histórico del panel queda oculto en los listados.")
+        return HttpResponseRedirect(siguiente)
 
 
 class TrabajoView(_PanelView):

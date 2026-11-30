@@ -71,8 +71,8 @@ class AbastecimientoTests(TestCase):
         self.assertFalse(movimiento.abastecimiento.es_compra)
         self.client.force_login(self.admin)
         respuesta=self.client.get(reverse("inventario_ficha",args=[self.insumo.pk]))
-        self.assertContains(respuesta,"compra no identificada")
-        self.assertContains(respuesta,"Sin caducidades conocidas")
+        self.assertContains(respuesta,"Sin compras identificadas")
+        self.assertContains(respuesta,"Sin caducidades con saldo")
         for rol in ["ayudante","cliente"]:
             u=Usuario.objects.create(username=rol,rol=rol);self.client.force_login(u)
             self.assertEqual(self.client.get(reverse("inventario_ficha",args=[self.insumo.pk])).status_code,403)

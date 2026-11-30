@@ -207,12 +207,17 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .85rem;
+  align-items: start;
 }
 .cotiz-panel-filtros__fechas .campo {
   display: grid;
   gap: .35rem;
   margin: 0;
   min-width: 0;
+  align-content: start;
+}
+.cotiz-panel-filtros__fechas .fechas-errores {
+  grid-column: 1 / -1;
 }
 .cotiz-panel-filtros__fechas label {
   color: var(--cz-suave);
@@ -224,9 +229,16 @@
   width: 100%;
 }
 .cotiz-panel-filtros__fechas .fecha-control {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: .35rem;
+}
+.cotiz-panel-filtros__error {
+  margin: .15rem 0 0;
+  color: #9c2f2f;
+  font-size: .86rem;
+  font-weight: 700;
 }
 .cotiz-panel-filtros__fechas input[type="date"] {
   flex: 1 1 auto;

@@ -1,0 +1,61 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>Egresos</h1>
+      <p class="fin-panel__intro">Compras de insumos y egresos manuales. Total: {{ listado.total_texto }}.</p>
+    </div>
+    <div class="fin-panel__acciones">
+      <a class="ui-boton" href="{% url 'finanzas_nuevo' %}?tipo=egreso">Nuevo egreso</a>
+    </div>
+  </header>
+
+  {% include "finanzas/_filtros.html" with seccion="egresos" %}
+
+  {% if listado.filas %}
+    <div class="fin-tabla fin-tabla--completa">
+      <div class="fin-tabla__cabeza" aria-hidden="true">
+        <span>Fecha</span>
+        <span>Concepto</span>
+        <span>Detalle</span>
+        <span>Monto</span>
+        <span></span>
+      </div>
+      {% for fila in listado.filas %}
+        <div class="fin-tabla__fila">
+          <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M Y" }}</time>
+          <strong>{{ fila.concepto }}</strong>
+          <span>{{ fila.detalle }}</span>
+          <em>{{ fila.monto_texto }}</em>
+          <span class="fin-tabla__acciones">
+            {% if fila.enlace %}
+              <a class="ui-boton ui-boton--contorno fin-accion" href="{% url fila.enlace.0 fila.enlace.1.0 %}">Ver</a>
+            {% elif fila.pk and not fila.es_demostracion %}
+              <a class="ui-boton ui-boton--editar fin-accion" href="{% url 'finanzas_editar' fila.pk %}">Editar</a>
+              <form method="post" action="{% url 'finanzas_eliminar' fila.pk %}" onsubmit="return confirm('¿Eliminar este movimiento?');">
+                {% csrf_token %}
+                <button type="submit" class="ui-boton ui-boton--aviso fin-accion">Eliminar</button>
+              </form>
+            {% else %}
+              —
+            {% endif %}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="fin-panel__vacio">No hay egresos para este filtro.</p>
+  {% endif %}
+</div>
+{% endblock %}

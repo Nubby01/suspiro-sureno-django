@@ -75,8 +75,9 @@ class Pedido(models.Model):
 
     @property
     def es_demostracion(self):
-        """Compatibilidad: los registros operativos ya no se etiquetan como demostración."""
-        return False
+        """Marcador interno de presentación; no se etiqueta en cada fila de la UI."""
+        obs = (self.cotizacion.observaciones or "") if self.cotizacion_id else ""
+        return obs.casefold().startswith(("demo · ", "ejemplo de prueba"))
 
 
 class VentaPedido(models.Model):

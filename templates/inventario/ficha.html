@@ -1,6 +1,7 @@
 {% extends "panel/indice.html" %}
 {% load static %}
 {% load interfaz %}
+{% load marcadores %}
 
 {% block estilos_extra %}
   {{ block.super }}
@@ -278,11 +279,11 @@
             {% if item.referencia %}
               <p><span>Referencia</span><strong>{{ item.referencia }}</strong></p>
             {% endif %}
-            {% if item.observaciones %}
-              <p><span>Observaciones</span><strong>{{ item.observaciones }}</strong></p>
+            {% if item.observaciones|tiene_texto_operativo %}
+              <p><span>Observaciones</span><strong>{{ item.observaciones|sin_marcador }}</strong></p>
             {% endif %}
-            {% if item.motivo %}
-              <p><span>Motivo</span><strong>{{ item.motivo }}</strong></p>
+            {% if item.motivo|tiene_texto_operativo %}
+              <p><span>Motivo</span><strong>{{ item.motivo|sin_marcador }}</strong></p>
             {% endif %}
             <p><span>Responsable</span><strong>{{ item.responsable }}</strong></p>
           </div>

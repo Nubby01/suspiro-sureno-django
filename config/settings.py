@@ -40,6 +40,9 @@ _CLAVES_INSEGURAS = {
     "cambia-esta-clave-solo-en-local",
 }
 EN_VERCEL = booleano("VERCEL", False)
+# Entorno ilustrativo aislado (p. ej. preview de Vercel con su propia base).
+# No convierte registros ficticios en operaciones comerciales.
+MODO_PRESENTACION = booleano("MODO_PRESENTACION", False)
 DEBUG = booleano("DJANGO_DEBUG", not EN_VERCEL)
 if EN_VERCEL and DEBUG:
     raise ImproperlyConfigured("Vercel requiere DJANGO_DEBUG=0.")
@@ -88,6 +91,7 @@ INSTALLED_APPS = [
     "apps.cotizaciones",
     "apps.pedidos",
     "apps.inventario",
+    "apps.finanzas",
     "apps.panel",
 ]
 

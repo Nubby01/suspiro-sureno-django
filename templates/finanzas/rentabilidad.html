@@ -1,0 +1,61 @@
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+  <header class="fin-panel__cabecera">
+    <div>
+      <p class="fin-panel__kicker">Administración / Finanzas</p>
+      <h1>Rentabilidad</h1>
+      <p class="fin-panel__intro">Margen por pedido según costos de producción valorizados. Sin duplicar compras ni mermas.</p>
+    </div>
+  </header>
+
+  {% include "finanzas/_filtros.html" with seccion="rentabilidad" %}
+
+  <section class="fin-kpis fin-kpis--tres" aria-label="Indicadores de rentabilidad">
+    <article class="fin-kpi fin-kpi--ingresos">
+      <span>Ingresos por ventas</span>
+      <strong>{{ resumen.ingresos_ventas_texto }}</strong>
+    </article>
+    <article class="fin-kpi">
+      <span>Costos de producción</span>
+      <strong>{{ resumen.costos_produccion_texto }}</strong>
+      {% if resumen.costos_pendientes %}<em>{{ resumen.costos_pendientes }} pendiente{{ resumen.costos_pendientes|pluralize }}</em>{% endif %}
+    </article>
+    <article class="fin-kpi fin-kpi--saldo">
+      <span>Margen bruto</span>
+      <strong>{{ resumen.margen_bruto_texto }}</strong>
+    </article>
+  </section>
+
+  {% if listado.filas %}
+    <div class="fin-tabla fin-tabla--ancha">
+      <div class="fin-tabla__cabeza" aria-hidden="true">
+        <span>Fecha</span><span>Pedido</span><span>Ingreso</span><span>Costo</span><span>Margen</span>
+      </div>
+      {% for fila in listado.filas %}
+        <div class="fin-tabla__fila fin-tabla__fila--grid5">
+          <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M Y" }}</time>
+          <div>
+            <strong><a class="fin-enlace" href="{% url 'pedido_gestion' fila.codigo %}">{{ fila.codigo }}</a></strong>
+            <span>{{ fila.cliente }}</span>
+          </div>
+          <em>{{ fila.ingreso_texto }}</em>
+          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.costo_texto }}</em>
+          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.margen_texto }}</em>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="fin-panel__vacio">No hay ventas para calcular rentabilidad en este período.</p>
+  {% endif %}
+</div>
+{% endblock %}

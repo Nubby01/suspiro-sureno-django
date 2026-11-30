@@ -99,10 +99,11 @@
     </div>
   </section>
 
-  {% if cotizacion.observaciones %}
+  {% load marcadores %}
+  {% if cotizacion.observaciones|tiene_texto_operativo %}
     <section class="ficha-card">
       {% include "panel/_ficha_card_titulo.html" with icono="observaciones" titulo="Observaciones" %}
-      <div class="ficha-nota">{{ cotizacion.observaciones }}</div>
+      <div class="ficha-nota">{{ cotizacion.observaciones|sin_marcador }}</div>
     </section>
   {% endif %}
 

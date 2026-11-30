@@ -1,6 +1,6 @@
 {% extends "panel/indice.html" %}
 {% load static %}
-{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=resumen-negocio-3">{% endblock %}
+{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=resumen-negocio-5">{% endblock %}
 {% block panel_intro %}{% endblock %}
 {% block panel_cuerpo %}
 <div class="dashboard">
@@ -15,9 +15,9 @@
 
   <section class="dashboard__metricas" aria-label="Indicadores comerciales de los últimos 30 días">
     <a class="dashboard-metrica dashboard-metrica--ingresos" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo=30">
-      <span class="dashboard-metrica__nombre">Ingresos {% include "panel/_icono_dashboard.html" with icono="ingresos" %}</span>
+      <span class="dashboard-metrica__nombre">Ingresos por ventas {% include "panel/_icono_dashboard.html" with icono="ingresos" %}</span>
       <strong>{{ comercial.ingresos }}</strong>
-      <span class="dashboard-metrica__nota">Total cobrado</span>
+      <span class="dashboard-metrica__nota">Total cobrado en ventas</span>
     </a>
     <a class="dashboard-metrica dashboard-metrica--ventas" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo=30">
       <span class="dashboard-metrica__nombre">Ventas {% include "panel/_icono_dashboard.html" with icono="ventas" %}</span>
@@ -34,6 +34,53 @@
       <strong>{{ comercial.ticket_promedio }}</strong>
       <span class="dashboard-metrica__nota">Ingreso por venta</span>
     </a>
+  </section>
+
+  <section class="dashboard-tarjeta dashboard-finanzas" aria-labelledby="titulo-estado-financiero">
+    <header class="dashboard-tarjeta__cabecera">
+      <h2 id="titulo-estado-financiero">Estado financiero</h2>
+      <a href="{% url 'finanzas_gestion' %}?{{ finanzas.query }}">Ver Finanzas</a>
+    </header>
+    <div class="dashboard-finanzas__metricas" aria-label="Indicadores financieros del período">
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--ingresos" href="{% url 'finanzas_ingresos' %}?{{ finanzas.query }}">
+        <span>Ingresos totales</span>
+        <strong>{{ finanzas.ingresos_texto }}</strong>
+      </a>
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--egresos" href="{% url 'finanzas_egresos' %}?{{ finanzas.query }}">
+        <span>Egresos totales</span>
+        <strong>{{ finanzas.egresos_texto }}</strong>
+      </a>
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--flujo" href="{% url 'finanzas_gestion' %}?{{ finanzas.query }}">
+        <span>Flujo neto</span>
+        <strong>{{ finanzas.flujo_texto }}</strong>
+      </a>
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--mermas" href="{% url 'finanzas_mermas' %}?{{ finanzas.query }}">
+        <span>Mermas valorizadas</span>
+        <strong>{{ finanzas.mermas_texto }}</strong>
+        <em>{{ finanzas.mermas_count }} registro{{ finanzas.mermas_count|pluralize:"s" }}</em>
+      </a>
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--ventas" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo={{ finanzas.periodo }}">
+        <span>Ventas del período</span>
+        <strong>{{ finanzas.ventas }}</strong>
+      </a>
+    </div>
+    {% if finanzas.evolucion %}
+      <div class="dashboard-finanzas__evolucion" aria-label="Evolución de ingresos y egresos">
+        <p class="dashboard-finanzas__evolucion-titulo">Evolución mensual</p>
+        <div class="dashboard-finanzas__barras" role="img" aria-label="Barras de ingresos y egresos por mes">
+          {% for punto in finanzas.evolucion %}
+            <div class="dashboard-finanzas__mes">
+              <div class="dashboard-finanzas__par">
+                <span class="dashboard-finanzas__barra dashboard-finanzas__barra--ingreso" style="height: {{ punto.ingresos_pct }}%" title="Ingresos {{ punto.ingresos_texto }}"></span>
+                <span class="dashboard-finanzas__barra dashboard-finanzas__barra--egreso" style="height: {{ punto.egresos_pct }}%" title="Egresos {{ punto.egresos_texto }}"></span>
+              </div>
+              <span>{{ punto.etiqueta }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="dashboard-finanzas__leyenda"><span>Ingresos</span><span>Egresos</span></p>
+      </div>
+    {% endif %}
   </section>
 
   <section class="dashboard-tarjeta" aria-labelledby="titulo-vendidos">

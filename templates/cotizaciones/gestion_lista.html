@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=fechas-4">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -94,16 +94,20 @@
         <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar por cliente o código...">
       </div>
 
-      <div class="cotiz-panel-filtros__fechas">
+      {% now "Y" as anio_actual %}
+      <div class="cotiz-panel-filtros__fechas" data-fechas-grupo>
         <div class="campo">
           <label for="id_desde">Desde</label>
-          <input id="id_desde" class="entrada" type="date" name="desde" value="{{ desde }}" placeholder="dd-mm-aaaa">
+          <input id="id_desde" class="entrada" type="date" name="desde" value="{{ desde }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
         </div>
         <div class="campo">
           <label for="id_hasta">Hasta</label>
-          <input id="id_hasta" class="entrada" type="date" name="hasta" value="{{ hasta }}" placeholder="dd-mm-aaaa">
+          <input id="id_hasta" class="entrada" type="date" name="hasta" value="{{ hasta }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
         </div>
       </div>
+      {% if error_fechas %}
+        <p class="cotiz-panel-filtros__error" role="alert">{{ error_fechas }}</p>
+      {% endif %}
 
       <input type="hidden" name="orden" value="{{ orden }}">
       <div class="cotiz-panel-filtros__pie">

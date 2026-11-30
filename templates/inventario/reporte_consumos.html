@@ -1,23 +1,131 @@
 {% extends "panel/indice.html" %}
-{% load interfaz %}
-{% load static %}
-{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=existencias-1"><link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=1">{% endblock %}
+{% load interfaz static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=kpi-iconos-1">
+  <link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=consumos-2">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
 {% block panel_cuerpo %}
-{% include "inventario/_pestanas.html" %}
-<p style="margin:.85rem 0 0"></p>
-<form class="panel-form formulario-amplio" method="get" novalidate>
-  {% for campo in formulario %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo|campo_ui }}{{ campo.errors }}</div>{% endfor %}
-  <div class="consumos-acciones">
-    <button class="ui-boton" type="submit">Consultar consumos</button>
-    <a class="ui-boton ui-boton--navegacion" href="{% url 'inventario_consumos' %}">Limpiar filtros</a>
-  </div>
-</form>
-<p class="ayuda">Las fechas incluyen el día inicial y final completos, en la zona horaria del proyecto. Solo se muestran consumos de producción; no entradas ni ajustes. Las cantidades de unidades diferentes no se suman entre sí.</p>
-<h2>Resumen de cantidades consumidas</h2>
-<ul class="cuenta-lista">{% for fila in resumen_consumos %}<li><strong>{{ fila.insumo__nombre }}</strong><span>{{ fila.consumido }} {{ fila.insumo__unidad }}</span></li>{% empty %}<li>No hay consumos para los filtros válidos seleccionados.</li>{% endfor %}</ul>
-<h2>Detalle de consumos</h2>
-<div class="tabla-marco"><table class="tabla-panel"><thead><tr><th>Fecha</th><th>Insumo</th><th>Cantidad utilizada</th><th>Unidad</th><th>Pedido</th><th>Responsable</th></tr></thead><tbody>
-{% for movimiento in pagina %}<tr><td data-etiqueta="Fecha">{{ movimiento.creada|date:"d-m-Y H:i" }}</td><td data-etiqueta="Insumo">{{ movimiento.insumo.nombre }}</td><td data-etiqueta="Cantidad utilizada">{{ movimiento.cantidad_utilizada }}</td><td data-etiqueta="Unidad">{{ movimiento.insumo.unidad }}</td><td data-etiqueta="Pedido">{% if movimiento.pedido %}<a href="{% url 'pedido_gestion' movimiento.pedido.codigo %}">{{ movimiento.pedido.codigo }}</a>{% else %}Sin pedido asociado{% endif %}</td><td data-etiqueta="Responsable">{{ movimiento.usuario.get_username|default:"No registrado" }}</td></tr>{% empty %}<tr><td colspan="6">No hay consumos que mostrar.</td></tr>{% endfor %}
-</tbody></table></div>
-{% if pagina.has_other_pages %}<nav aria-label="Páginas de consumos">{% if pagina.has_previous %}<a href="?{{ filtros_url }}&amp;pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %} <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span> {% if pagina.has_next %}<a href="?{{ filtros_url }}&amp;pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
+<div class="inv-panel inv-consumos">
+  <header class="inv-panel__cabecera">
+    <div>
+      <p class="inv-panel__kicker">Gestión / Inventario</p>
+      <h1>Insumos utilizados</h1>
+      <p class="inv-panel__intro">Consumos reales de producción por período, insumo y pedido.</p>
+    </div>
+  </header>
+
+  {% include "inventario/_pestanas.html" %}
+
+  <section class="inv-lista inv-consumos__filtros">
+    <div class="inv-lista__cabecera">
+      <h2>Filtros de consulta</h2>
+    </div>
+    <form class="inv-consumos__form" method="get" novalidate data-fechas-grupo>
+      {% for campo in formulario %}
+        <label class="inv-consumos__campo {% if campo.name == 'insumo' or campo.name == 'pedido' %}inv-consumos__campo--ancho{% endif %}">
+          <span>{{ campo.label }}</span>
+          {{ campo|campo_ui }}
+          {% if campo.errors %}<em>{{ campo.errors|striptags }}</em>{% endif %}
+        </label>
+      {% endfor %}
+      <div class="inv-consumos__acciones">
+        <button class="inv-acciones__primaria" type="submit">Consultar consumos</button>
+        <a class="inv-acciones__secundaria" href="{% url 'inventario_consumos' %}">Limpiar filtros</a>
+      </div>
+    </form>
+    <p class="inv-consumos__ayuda">Las fechas incluyen el día inicial y final completos. Solo se muestran consumos de producción; no entradas ni ajustes. Las cantidades de unidades diferentes no se suman entre sí.</p>
+  </section>
+
+  <section class="inv-lista inv-consumos__resumen">
+    <div class="inv-lista__cabecera">
+      <h2>Resumen de cantidades consumidas</h2>
+      <span>{{ resumen_consumos|length }} insumo{{ resumen_consumos|length|pluralize }}</span>
+    </div>
+
+    {% if resumen_consumos %}
+      <div class="inv-consumos__tabla" aria-label="Resumen de cantidades consumidas">
+        <div class="inv-consumos__tabla-cabeza" aria-hidden="true">
+          <span>Insumo</span>
+          <span>Cantidad consumida</span>
+          <span>Unidad</span>
+        </div>
+        {% for fila in resumen_consumos %}
+          <div class="inv-consumos__tabla-fila">
+            <strong>{{ fila.insumo__nombre }}</strong>
+            <em>{{ fila.consumido }}</em>
+            <span>{{ fila.insumo__unidad }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="inv-consumos__tarjetas" aria-label="Resumen móvil">
+        {% for fila in resumen_consumos %}
+          <article class="inv-consumos__tarjeta">
+            <strong>{{ fila.insumo__nombre }}</strong>
+            <div>
+              <span>Cantidad consumida</span>
+              <em>{{ fila.consumido }} {{ fila.insumo__unidad }}</em>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="inv-lista__vacio">No hay consumos para los filtros válidos seleccionados.</p>
+    {% endif %}
+  </section>
+
+  <section class="inv-lista inv-consumos__detalle">
+    <div class="inv-lista__cabecera">
+      <h2>Detalle de consumos</h2>
+    </div>
+
+    {% if pagina %}
+      <div class="inv-consumos__detalle-tabla" aria-label="Detalle de consumos">
+        <div class="inv-consumos__detalle-cabeza" aria-hidden="true">
+          <span>Fecha</span>
+          <span>Insumo</span>
+          <span>Cantidad</span>
+          <span>Unidad</span>
+          <span>Pedido</span>
+          <span>Responsable</span>
+        </div>
+        {% for movimiento in pagina %}
+          <div class="inv-consumos__detalle-fila">
+            <time datetime="{{ movimiento.creada|date:'c' }}">{{ movimiento.creada|date:"d-m-Y H:i" }}</time>
+            <strong>{{ movimiento.insumo.nombre }}</strong>
+            <em>{{ movimiento.cantidad_utilizada }}</em>
+            <span>{{ movimiento.insumo.unidad }}</span>
+            <span>
+              {% if movimiento.pedido %}
+                <a href="{% url 'pedido_gestion' movimiento.pedido.codigo %}">{{ movimiento.pedido.codigo }}</a>
+              {% else %}
+                Sin pedido
+              {% endif %}
+            </span>
+            <span>{{ movimiento.usuario.get_username|default:"No registrado" }}</span>
+          </div>
+        {% empty %}
+          <p class="inv-lista__vacio">No hay consumos que mostrar.</p>
+        {% endfor %}
+      </div>
+
+      {% if pagina.has_other_pages %}
+        <nav class="inv-mov__paginacion" aria-label="Páginas de consumos">
+          {% if pagina.has_previous %}
+            <a href="?{{ filtros_url }}&amp;pagina={{ pagina.previous_page_number }}" aria-label="Anterior">‹</a>
+          {% endif %}
+          <span aria-current="page">{{ pagina.number }}</span>
+          <span class="inv-consumos__pagina-meta">de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}
+            <a href="?{{ filtros_url }}&amp;pagina={{ pagina.next_page_number }}" aria-label="Siguiente">›</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
