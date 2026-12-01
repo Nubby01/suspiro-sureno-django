@@ -54,7 +54,7 @@
   flex-wrap: wrap;
   gap: .35rem;
   padding: .25rem;
-  border-radius: .95rem;
+  border-radius: var(--radio-control, 999px);
   background: linear-gradient(180deg, #ffe8d6 0%, #f3ebe3 100%);
   border: 1px solid #f0d4bf;
 }
@@ -63,7 +63,7 @@
   align-items: center;
   min-height: 2.35rem;
   padding: .4rem .95rem;
-  border-radius: .75rem;
+  border-radius: var(--radio-control, 999px);
   color: var(--pe-suave);
   font-size: .88rem;
   font-weight: 700;
@@ -107,25 +107,234 @@
 .producto-editar__campos .campo { display: grid; gap: .35rem; margin: 0; }
 .producto-editar__campos .campo--ancho,
 .producto-editar__campos .campo--casilla { grid-column: 1 / -1; }
-.producto-editar__campos label {
+.producto-editar__pares {
+  display: grid;
+  gap: .95rem;
+}
+.producto-editar__par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem .9rem;
+  align-items: start;
+}
+.producto-editar__par .campo {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: .35rem;
+  margin: 0;
+  align-content: start;
+}
+.producto-editar__par .campo__control {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+.producto-editar__par .campo__control > .entrada,
+.producto-editar__par .campo__control > select,
+.producto-editar__par .campo__control > .select-calido {
+  width: 100%;
+}
+.producto-editar__par .campo__meta {
+  min-width: 0;
+  min-height: 2.4rem;
+}
+.producto-editar__par .campo__meta:empty {
+  min-height: 2.4rem;
+}
+@supports (grid-template-rows: subgrid) {
+  .producto-editar__par {
+    grid-template-rows: auto auto auto;
+  }
+  .producto-editar__par .campo {
+    grid-template-rows: subgrid;
+    grid-row: 1 / -1;
+  }
+  .producto-editar__par .campo__meta,
+  .producto-editar__par .campo__meta:empty {
+    min-height: 0;
+  }
+}
+.producto-editar__campos--alineados {
+  align-items: start;
+  column-gap: .9rem;
+  row-gap: 0;
+}
+.producto-editar__campos--alineados .campo {
+  margin: 0 0 .95rem;
+}
+.producto-editar__campos--alineados .campo__control,
+.producto-editar__campos--alineados .campo__meta {
+  min-width: 0;
+}
+.producto-editar__campos--alineados .campo__meta {
+  min-height: 1.15rem;
+}
+.producto-editar__campos--alineados .campo__meta:empty { min-height: 0; }
+@supports (grid-template-rows: subgrid) {
+  .producto-editar__campos--alineados {
+    row-gap: .35rem;
+  }
+  .producto-editar__campos--alineados .campo {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    row-gap: .35rem;
+    margin: 0 0 .65rem;
+  }
+  .producto-editar__campos--alineados .campo__meta { min-height: 0; }
+}
+.producto-editar__campos label,
+.producto-editar__par .campo > label,
+.producto-editar__form .campo > label {
   color: var(--pe-suave);
   font-size: .82rem;
   font-weight: 700;
 }
-.producto-editar__campos .entrada,
+.producto-editar__campos .entrada:not(textarea),
 .producto-editar__campos select,
-.producto-editar__campos textarea {
+.producto-editar__form .campo .entrada:not(textarea),
+.producto-editar__form .campo select,
+.producto-editar__par .campo .entrada:not(textarea),
+.producto-editar__par .campo select {
   width: 100%;
   min-height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
-  background: #fff8f1;
+  border-radius: var(--radio-control, 999px);
+  background: #fff;
   color: var(--pe-tinta);
   font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  box-sizing: border-box;
 }
-.producto-editar__campos textarea { min-height: 7rem; resize: vertical; }
-.producto-editar__campos .ayuda { margin: 0; color: var(--pe-suave); font-size: .8rem; }
+.producto-editar__campos .entrada:not(textarea):focus,
+.producto-editar__campos select:focus,
+.producto-editar__form .campo .entrada:not(textarea):focus,
+.producto-editar__form .campo select:focus,
+.producto-editar__par .campo .entrada:not(textarea):focus,
+.producto-editar__par .campo select:focus {
+  outline: 2px solid #f0b27a;
+  outline-offset: 1px;
+  border-color: #c9b6a4;
+}
+.producto-editar__campos textarea,
+.producto-editar__campos textarea.entrada,
+.producto-editar__form .campo textarea,
+.producto-editar__form .campo textarea.entrada {
+  width: 100%;
+  min-height: 7rem;
+  padding: .85rem 1rem;
+  border: 1.5px solid #e0d2c2;
+  border-radius: var(--radio-area, .9rem);
+  background: #fff;
+  color: var(--pe-tinta);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.producto-editar__campos .ayuda,
+.producto-editar__form .campo .ayuda,
+.producto-editar__par .campo .ayuda {
+  margin: 0;
+  color: var(--pe-suave);
+  font-size: .8rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.producto-editar__campos .errorlist,
+.producto-editar__form .campo .errorlist,
+.producto-editar__par .campo .errorlist {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #b42318;
+  font-size: .82rem;
+}
+.producto-editar__campos .entrada:disabled,
+.producto-editar__campos select:disabled,
+.producto-editar__form .campo .entrada:disabled,
+.producto-editar__form .campo select:disabled,
+.producto-editar__par .campo .entrada:disabled,
+.producto-editar__par .campo select:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+  background: #f7f1ea;
+}
+.producto-editar__campos .select-calido,
+.producto-editar__form .select-calido,
+.producto-editar__par .select-calido { width: 100%; }
+.producto-editar__campos .select-calido .select-calido__control,
+.producto-editar__form .select-calido .select-calido__control,
+.producto-editar__par .select-calido .select-calido__control {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem .85rem;
+  border: 1.5px solid #e0d2c2;
+  border-radius: var(--radio-control, 999px);
+  background: #fff;
+  color: var(--pe-tinta);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.producto-editar__campos .select-calido .select-calido__control:hover,
+.producto-editar__campos .select-calido .select-calido__control[aria-expanded="true"],
+.producto-editar__form .select-calido .select-calido__control:hover,
+.producto-editar__form .select-calido .select-calido__control[aria-expanded="true"],
+.producto-editar__par .select-calido .select-calido__control:hover,
+.producto-editar__par .select-calido .select-calido__control[aria-expanded="true"] {
+  background: #fff3e8;
+  border-color: #f0b27a;
+  color: var(--pe-tinta);
+}
+.producto-editar__campos .select-calido .select-calido__control:disabled,
+.producto-editar__form .select-calido .select-calido__control:disabled,
+.producto-editar__par .select-calido .select-calido__control:disabled {
+  opacity: 1;
+  cursor: default;
+  background: #f7f1ea;
+  color: var(--pe-tinta);
+  border-color: #e5d9cb;
+}
+.producto-editar__form .select-calido:has(select:disabled) .select-calido__control::after,
+.producto-editar__par .select-calido:has(select:disabled) .select-calido__control::after {
+  display: none;
+}
+.producto-editar__form .select-calido:has(select:disabled) .select-calido__control:hover,
+.producto-editar__par .select-calido:has(select:disabled) .select-calido__control:hover {
+  background: #f7f1ea;
+  border-color: #e5d9cb;
+  color: var(--pe-tinta);
+}
+.producto-editar__dato {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .15rem;
+  min-height: 2.75rem;
+  padding: .55rem .95rem;
+  border: 1.5px solid #e5d9cb;
+  border-radius: var(--radio-control, 999px);
+  background: linear-gradient(180deg, #fffaf5, #f7f1ea);
+  color: var(--pe-tinta);
+  box-sizing: border-box;
+}
+.producto-editar__dato strong {
+  font-size: .95rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+.producto-editar__dato span {
+  color: var(--pe-suave);
+  font-size: .8rem;
+  font-weight: 650;
+}
+.producto-editar__tarjeta-cabecera .producto-editar__intro {
+  margin: .3rem 0 0;
+}
 
 .producto-editar__foto-fila {
   display: flex;
@@ -400,7 +609,7 @@
   height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--pe-tinta);
   font: inherit;
@@ -437,7 +646,7 @@
   gap: 1rem;
   padding: .85rem 1rem;
   border: 1px solid #f0d4bf;
-  border-radius: .9rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   cursor: pointer;
 }
@@ -576,7 +785,7 @@
   height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff8f1;
   color: var(--pe-tinta);
   font: inherit;
@@ -643,7 +852,7 @@
   min-height: 2.35rem;
   padding: .45rem .65rem;
   border: 0;
-  border-radius: .65rem;
+  border-radius: var(--radio-control, 999px);
   background: transparent;
   color: var(--pe-tinta);
   font: inherit;
@@ -746,6 +955,68 @@
   color: var(--pe-tinta);
   font-size: .95rem;
 }
+.producto-editar__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.producto-editar__atajo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.35rem;
+  padding: .4rem 1rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--radio-control, 999px);
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.producto-editar__atajo--recetas {
+  background: #fff3e8;
+  border-color: #f0d4bf;
+  color: #a84416;
+}
+.producto-editar__atajo--recetas:hover {
+  background: #ffe4d1;
+  border-color: #e8b896;
+  color: #9a3412;
+}
+.producto-editar__atajo--inventario {
+  background: #f4f0ea;
+  border-color: #e2d5c7;
+  color: #6a5848;
+}
+.producto-editar__atajo--inventario:hover {
+  background: #ebe3d8;
+  border-color: #d4c3b1;
+  color: #49382f;
+}
+.producto-editar__acciones .ui-boton,
+.producto-editar__pie .ui-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.producto-editar__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
 .receta-tabla { display: grid; }
 .receta-tabla__cabeza,
 .receta-tabla__fila {
@@ -753,6 +1024,10 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(5rem, .7fr) minmax(5rem, .7fr);
   gap: .75rem;
   align-items: center;
+}
+.receta-tabla--editable .receta-tabla__cabeza,
+.receta-tabla--editable .receta-tabla__fila {
+  grid-template-columns: minmax(0, 1.5fr) minmax(4.5rem, .65fr) minmax(4.5rem, .65fr) auto;
 }
 .receta-tabla__cabeza {
   padding: 0 0 .55rem;
@@ -770,6 +1045,14 @@
   border-bottom: 1px solid #f1eee8;
 }
 .receta-tabla__fila:last-child { border-bottom: 0; padding-bottom: 0; }
+.receta-tabla__fila--activa {
+  margin: 0 -.35rem;
+  padding-left: .35rem;
+  padding-right: .35rem;
+  border-radius: .75rem;
+  background: linear-gradient(180deg, #fff6ee, #ffefe3);
+  border-bottom-color: transparent;
+}
 .receta-tabla__fila strong {
   color: var(--pe-tinta);
   font-size: .95rem;
@@ -783,6 +1066,14 @@
   color: var(--pe-tinta) !important;
   font-weight: 650;
 }
+.receta-tabla__col-accion {
+  justify-self: end;
+}
+.receta-tabla__col-accion .ui-boton {
+  min-height: 2.1rem;
+  padding: .35rem .85rem;
+  font-size: .82rem;
+}
 .producto-editar__sin-foto {
   display: grid;
   place-items: center;
@@ -795,8 +1086,31 @@
 
 @media (max-width: 900px) {
   .producto-editar__campos--2 { grid-template-columns: 1fr; }
+  .producto-editar__par { grid-template-columns: 1fr; }
+  .producto-editar__par .campo__meta,
+  .producto-editar__par .campo__meta:empty { min-height: 0; }
   .producto-editar__pie { justify-content: stretch; }
   .producto-editar__pie .ui-boton { flex: 1 1 auto; justify-content: center; }
+  .producto-editar__rejilla { grid-template-columns: 1fr; }
+  .producto-editar__acciones { width: 100%; }
+  .producto-editar__acciones .ui-boton,
+  .producto-editar__atajo { flex: 1 1 auto; justify-content: center; }
+  .receta-tabla--editable .receta-tabla__cabeza { display: none; }
+  .receta-tabla--editable .receta-tabla__fila {
+    grid-template-columns: 1fr auto;
+    gap: .35rem .75rem;
+  }
+  .receta-tabla--editable .receta-tabla__fila strong { grid-column: 1 / -1; }
+  .receta-tabla--editable .receta-tabla__cantidad,
+  .receta-tabla--editable .receta-tabla__fila > span:not(.receta-tabla__col-accion):not(.receta-tabla__cantidad) {
+    justify-self: start;
+    text-align: left;
+  }
+  .receta-tabla--editable .receta-tabla__col-accion {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
   .producto-editar__pestanas {
     overflow-x: auto;
     flex-wrap: nowrap;

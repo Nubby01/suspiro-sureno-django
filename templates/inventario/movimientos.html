@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=kpi-iconos-3">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=filtros-barra-2">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -69,38 +69,43 @@
       <h2>Historial de movimientos</h2>
     </div>
 
-    <form class="inv-filtros inv-mov__filtros" method="get" role="search" data-mov-filtros>
-      <label class="visually-hidden" for="id_q_mov">Buscar insumo</label>
-      <div class="inv-filtros__buscar">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="id_q_mov" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo...">
+    <form class="inv-mov__consulta" method="get" role="search" data-mov-filtros>
+      {% now "Y" as anio_actual %}
+      <div class="inv-mov__consulta-buscar">
+        <label class="visually-hidden" for="id_q_mov">Buscar insumo</label>
+        <div class="inv-filtros__buscar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="id_q_mov" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo..." autocomplete="off">
+        </div>
+        <button type="button" class="inv-mov__filtro-toggle" data-mov-toggle-filtros aria-expanded="false" aria-controls="inv-mov-filtros-extra">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          <span>Filtros</span>
+        </button>
       </div>
-      <button type="button" class="inv-mov__filtro-toggle" data-mov-toggle-filtros aria-expanded="false" aria-controls="inv-mov-filtros-extra">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        <span class="visually-hidden">Filtros</span>
-      </button>
-      <div id="inv-mov-filtros-extra" class="inv-mov__filtros-extra">
-        <label class="visually-hidden" for="id_tipo_mov">Tipo</label>
-        <select id="id_tipo_mov" name="tipo" class="inv-filtros__select">
-          <option value="">Todos los tipos</option>
-          <option value="entrada" {% if tipo == "entrada" %}selected{% endif %}>Entradas</option>
-          <option value="consumo" {% if tipo == "consumo" %}selected{% endif %}>Consumos</option>
-          <option value="ajuste" {% if tipo == "ajuste" %}selected{% endif %}>Ajustes</option>
-        </select>
-        <label class="inv-mov__fechas">
-          <span class="visually-hidden">Desde</span>
-          {% now "Y" as anio_actual %}
-          <input type="date" name="desde" value="{{ fecha_desde }}" class="inv-filtros__select" aria-label="Fecha desde" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+
+      <div id="inv-mov-filtros-extra" class="inv-mov__filtros-extra{% if hay_filtros %} is-abierto{% endif %}">
+        <label class="inv-mov__campo" for="id_tipo_mov">
+          <span>Tipo</span>
+          <select id="id_tipo_mov" name="tipo" class="inv-filtros__select">
+            <option value="">Todos los tipos</option>
+            <option value="entrada" {% if tipo == "entrada" %}selected{% endif %}>Entradas</option>
+            <option value="consumo" {% if tipo == "consumo" %}selected{% endif %}>Consumos</option>
+            <option value="ajuste" {% if tipo == "ajuste" %}selected{% endif %}>Ajustes</option>
+          </select>
         </label>
-        <label class="inv-mov__fechas">
-          <span class="visually-hidden">Hasta</span>
-          <input type="date" name="hasta" value="{{ fecha_hasta }}" class="inv-filtros__select" aria-label="Fecha hasta" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+        <label class="inv-mov__campo" for="id_desde_mov">
+          <span>Desde</span>
+          <input id="id_desde_mov" type="date" name="desde" value="{{ fecha_desde }}" class="inv-filtros__select" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+        </label>
+        <label class="inv-mov__campo" for="id_hasta_mov">
+          <span>Hasta</span>
+          <input id="id_hasta_mov" type="date" name="hasta" value="{{ fecha_hasta }}" class="inv-filtros__select" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
         </label>
         <div class="inv-filtros__acciones">
           {% if hay_filtros %}
             <a class="inv-filtros__limpiar" href="{% url 'inventario_movimientos' %}">Limpiar</a>
           {% endif %}
-          <button class="inv-filtros__aplicar" type="submit">Filtrar</button>
+          <button class="inv-filtros__aplicar" type="submit">Aplicar</button>
         </div>
       </div>
     </form>

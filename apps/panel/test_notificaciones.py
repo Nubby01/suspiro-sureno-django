@@ -29,7 +29,8 @@ class NotificacionesStockTests(TestCase):
                          {"Agotado alerta", "Critico alerta"})
         self.assertContains(response, 'aria-label="Alertas de inventario: 2"')
         self.assertContains(response, "Sin stock")
-        self.assertContains(response, 'ui-boton--aviso" type="submit">Cerrar sesión')
+        self.assertContains(response, 'class="panel-salir"')
+        self.assertContains(response, "Cerrar sesión")
         for x in response.context["alertas_inventario"]:
             self.assertContains(response, reverse("inventario_ficha", args=[x.pk]))
 

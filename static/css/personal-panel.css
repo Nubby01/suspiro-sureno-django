@@ -52,9 +52,9 @@
   justify-content: center;
   gap: .4rem;
   min-height: 2.65rem;
-  padding: .5rem 1.05rem;
+  padding: .5rem 1.15rem;
   border: 0;
-  border-radius: .85rem;
+  border-radius: 9999px;
   background: #3f322a;
   color: #fff;
   font: inherit;
@@ -79,7 +79,12 @@
   border: 1px solid var(--per-borde);
   border-radius: 1.05rem;
   background: #fff;
-  box-shadow: 0 4px 14px #49382f08;
+  box-shadow: none;
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.per-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(73, 56, 47, .08);
 }
 .per-kpi strong {
   font-size: clamp(1.7rem, 3vw, 2.1rem);
@@ -100,12 +105,31 @@
   margin-bottom: .35rem;
   border-radius: .7rem;
 }
+.per-kpi--total {
+  background: #fff6ef;
+  border-color: #f0d4bf;
+}
+.per-kpi--total:hover { border-color: #e0b896; }
 .per-kpi--total .per-kpi__icono { background: #ffe4d1; color: #c4521c; }
 .per-kpi--total strong { color: #c4521c; }
-.per-kpi--admin .per-kpi__icono { background: #f1e7da; color: #8a5a3a; }
-.per-kpi--admin strong { color: #8a5a3a; }
+.per-kpi--admin {
+  background: #eef4f6;
+  border-color: #c2d3da;
+}
+.per-kpi--admin:hover { border-color: #9fb8c2; }
+.per-kpi--admin .per-kpi__icono { background: #e5edf4; color: #355a6a; }
+.per-kpi--admin strong { color: #355a6a; }
+.per-kpi--ayudante {
+  background: #f3faf6;
+  border-color: #cfe3d7;
+}
+.per-kpi--ayudante:hover { border-color: #a8cbb8; }
 .per-kpi--ayudante .per-kpi__icono { background: #e2f0d9; color: #2f5c2b; }
 .per-kpi--ayudante strong { color: #2f5c2b; }
+@media (prefers-reduced-motion: reduce) {
+  .per-kpi { transition: none; }
+  .per-kpi:hover { transform: none; }
+}
 
 .per-equipo,
 .per-roles {
@@ -346,7 +370,7 @@
   min-height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff8f1;
   color: var(--per-tinta);
   font: inherit;
@@ -392,17 +416,22 @@
 .per-alta__cancelar {
   min-height: 2.65rem;
   padding: .45rem 1rem;
-  border: 1.5px solid #d7ccc0;
-  border-radius: .85rem;
-  background: #fff;
-  color: var(--per-tinta);
+  border: 1px solid #e8b4aa;
+  border-radius: var(--radio-control, 999px);
+  background: #fde8e4;
+  color: #9b2c2c;
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
+.per-alta__cancelar:hover {
+  border-color: #d08a7e;
+  background: #f8d7d0;
+  color: #9b2c2c;
+}
 .per-alta__crear {
   min-height: 2.65rem;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
 }
 
 @media (max-width: 900px) {

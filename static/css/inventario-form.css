@@ -150,12 +150,16 @@
   min-height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff8f1;
   color: var(--if-tinta);
   font: inherit;
   line-height: 1.25;
   box-sizing: border-box;
+}
+.inv-form__grid textarea.entrada {
+  height: auto;
+  border-radius: var(--radio-area, .9rem);
 }
 .inv-form__unidad-fija {
   position: relative;
@@ -432,6 +436,7 @@
   flex-wrap: wrap;
   gap: .65rem;
   justify-content: flex-end;
+  align-items: center;
   margin-top: 1.15rem;
   padding-top: .35rem;
 }
@@ -440,23 +445,30 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  justify-self: start;
   gap: .4rem;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
   min-height: 2.75rem;
-  padding: .55rem 1.15rem;
-  border-radius: .85rem;
+  padding: .55rem 1.25rem;
+  border-radius: var(--radio-control, 999px);
   font-size: .92rem;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 .inv-form__cancelar {
-  border: 1.5px solid #d7ccc0;
-  background: #fff;
-  color: var(--if-tinta);
+  border: 1px solid #e8b4aa;
+  background: #fde8e4;
+  color: #9b2c2c;
 }
 .inv-form__cancelar:hover {
-  border-color: #f0b27a;
-  color: var(--if-acento);
-  background: #fff3e8;
+  border-color: #d08a7e;
+  color: #9b2c2c;
+  background: #f8d7d0;
 }
 .inv-form__guardar {
   border: 0;

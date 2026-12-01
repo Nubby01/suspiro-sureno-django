@@ -1,5 +1,6 @@
 import secrets
 
+from django import forms
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import transaction
@@ -541,6 +542,9 @@ class RecetasView(RequiereRolMixin, View):
 
     def get(self, request):
         busqueda = (request.GET.get("q") or "").strip()
+        vista = (request.GET.get("vista") or "lista").strip()
+        if vista not in {"lista", "cuadricula"}:
+            vista = "lista"
         productos = Producto.objects.prefetch_related(
             "recetas__ingredientes__insumo", "recetas__variante"
         ).order_by("nombre")
@@ -558,6 +562,7 @@ class RecetasView(RequiereRolMixin, View):
                 "cuenta": request.user,
                 "productos": productos,
                 "busqueda": busqueda,
+                "vista": vista,
                 "slug_rollitos": "rollitos-de-sabores",
                 "pestana_inventario": "recetas",
             },
@@ -567,13 +572,16 @@ class RecetasView(RequiereRolMixin, View):
         if request.POST.get("accion") != "quitar":
             messages.error(request, "No se reconoció la acción.")
             return redirect("inventario_recetas")
+        vista = (request.POST.get("vista") or "lista").strip()
+        if vista not in {"lista", "cuadricula"}:
+            vista = "lista"
         try:
             quitar_ingrediente(ingrediente_id=request.POST.get("ingrediente"))
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         else:
             messages.success(request, "El ingrediente quedó fuera de la receta. El stock no cambió.")
-        return redirect("inventario_recetas")
+        return redirect(f"{reverse('inventario_recetas')}?vista={vista}")
 
 
 class RecetaNuevaView(RequiereRolMixin, View):
@@ -636,12 +644,16 @@ class RecetaEditarView(RecetaNuevaView):
         if self.ingrediente:
             inicial.update(insumo=self.ingrediente.insumo_id, cantidad=self.ingrediente.cantidad,
                            unidad=self.ingrediente.insumo.unidad)
+            if datos is not None:
+                datos = datos.copy()
+                datos["insumo"] = str(self.ingrediente.insumo_id)
         formulario = RecetaForm(datos, initial=inicial)
         # No aceptar que el POST traslade una receta o ingrediente a otro producto.
         for campo in ("producto", "variante"):
             formulario.fields[campo].disabled = True
         if self.ingrediente:
-            formulario.fields["insumo"].disabled = True
+            # Nombre visible en plantilla; valor fijo en campo oculto.
+            formulario.fields["insumo"].widget = forms.HiddenInput()
         return formulario
 
     def get(self, request, receta_id):

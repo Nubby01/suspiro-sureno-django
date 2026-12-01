@@ -82,10 +82,41 @@ class DashboardTests(TestCase):
         self.assertNotContains(pagina, "Medición de visitas no configurada")
         self.assertContains(pagina, "Total cobrado")
         self.assertContains(pagina, "dashboard.css")
+        self.assertContains(pagina, "dashboard-periodo")
+        self.assertContains(pagina, "Aplicar fechas")
+        self.assertContains(pagina, "30 días")
         self.client.force_login(self.ayudante)
         self.assertContains(self.client.get(reverse("trabajo")), "Todo al día por aquí")
         self.client.force_login(self.clienta)
         self.assertEqual(self.client.get(reverse("trabajo")).status_code, 403)
+
+    def test_filtro_fechas_especificas_en_inicio(self):
+        reciente = self._pedido(cantidad=2)
+        antiguo = self._pedido(cantidad=5)
+        self.entrega(reciente)
+        self.entrega(antiguo, hace=40)
+        self.client.force_login(self.administradora)
+        hoy = timezone.localdate()
+        rango = self.client.get(
+            reverse("gestion"),
+            {
+                "periodo": "rango",
+                "desde": (hoy - timedelta(days=5)).isoformat(),
+                "hasta": hoy.isoformat(),
+            },
+        )
+        self.assertContains(rango, "Fechas seleccionadas")
+        self.assertContains(rango, 'id="inicio-desde"', html=False)
+        datos = dashboard_gestion(
+            periodo="rango",
+            desde=(hoy - timedelta(days=5)).isoformat(),
+            hasta=hoy.isoformat(),
+        )
+        self.assertEqual(datos["ventas"], 1)
+        self.assertTrue(datos["es_rango"])
+        mes = self.client.get(reverse("gestion"), {"periodo": "mes"})
+        self.assertContains(mes, "Este mes")
+        self.assertContains(mes, 'class="dashboard-periodo__chip is-activa"', html=False)
 
     def test_estado_financiero_coincide_con_servicios(self):
         from apps.finanzas.servicios import resumen_finanzas
@@ -103,8 +134,8 @@ class DashboardTests(TestCase):
         pagina = self.client.get(reverse("gestion") + "?periodo=30&origen=reales")
         self.assertContains(pagina, bloque["ingresos_texto"])
         self.assertContains(pagina, "finanzas/ingresos/")
-        self.assertContains(pagina, "Histórico del panel")
-        self.assertContains(pagina, "presentacion-2025-2026-v1")
+        self.assertContains(pagina, "Histórico")
+        self.assertNotContains(pagina, "presentacion-2025-2026-v1")
 
     def test_selector_escenario_sesion(self):
         self.client.force_login(self.administradora)
@@ -116,13 +147,18 @@ class DashboardTests(TestCase):
             302,
         )
         pagina = self.client.get(reverse("gestion"))
-        self.assertContains(pagina, "Vista con histórico del panel")
-        self.assertContains(pagina, "presentacion-2025-2026-v1")
+        self.assertContains(pagina, "Histórico")
+        self.assertContains(pagina, 'value="historico"', html=False)
+        self.assertContains(pagina, "panel-escenario__opcion")
+        self.assertNotContains(pagina, "presentacion-2025-2026-v1")
+        self.assertNotContains(pagina, "panel-escenario__select")
         self.client.post(
             reverse("escenario_panel"),
             {"escenario": "comercial", "siguiente": reverse("gestion")},
         )
-        self.assertNotContains(self.client.get(reverse("gestion")), "Vista con histórico del panel")
+        comercial = self.client.get(reverse("gestion"))
+        self.assertContains(comercial, "Operación habitual")
+        self.assertNotContains(comercial, "Vista con histórico del panel")
 
     def test_cerrados_no_son_pendientes_y_revocacion(self):
         pedido = self._pedido()

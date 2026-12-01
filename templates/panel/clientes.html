@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-1">
+  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-kpi-color-hover-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -85,15 +85,15 @@
 
     <form class="cli-filtros" method="get" role="search">
       <div class="cli-filtros__buscar">
-        <label for="id_q">Buscar cliente</label>
+        <label class="visually-hidden" for="id_q">Buscar cliente</label>
         <div class="cli-filtros__campo">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Nombre, correo o teléfono">
+          <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Nombre, correo o teléfono" autocomplete="off">
         </div>
       </div>
       <div class="cli-filtros__estado">
-        <label for="id_estado_cli">Estado</label>
-        <select id="id_estado_cli" name="estado" onchange="this.form.submit()">
+        <label class="visually-hidden" for="id_estado_cli">Estado</label>
+        <select id="id_estado_cli" name="estado" onchange="this.form.submit()" aria-label="Estado">
           <option value="" {% if not estado %}selected{% endif %}>Todos</option>
           <option value="activa" {% if estado == "activa" %}selected{% endif %}>Activas</option>
           <option value="inactiva" {% if estado == "inactiva" %}selected{% endif %}>Inactivas</option>

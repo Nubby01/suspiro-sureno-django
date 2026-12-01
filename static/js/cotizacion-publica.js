@@ -25,4 +25,34 @@
     if (mas) mas.addEventListener("click", function () { ajustar(1); });
     campo.addEventListener("change", enviar);
   });
+
+  var envio = document.getElementById("envio-cotizacion");
+  if (envio) {
+    function marcarCampo(entrada) {
+      var caja = entrada.closest(".coti-campo");
+      if (!caja) return;
+      var valido = entrada.checkValidity();
+      caja.classList.toggle("is-invalido", !valido);
+    }
+
+    envio.addEventListener("invalid", function (evento) {
+      marcarCampo(evento.target);
+    }, true);
+
+    envio.addEventListener("submit", function () {
+      Array.prototype.forEach.call(envio.querySelectorAll("input, textarea, select"), marcarCampo);
+    });
+
+    envio.addEventListener("input", function (evento) {
+      if (evento.target && evento.target.matches("input, textarea, select")) {
+        marcarCampo(evento.target);
+      }
+    });
+
+    envio.addEventListener("change", function (evento) {
+      if (evento.target && evento.target.matches("input, textarea, select")) {
+        marcarCampo(evento.target);
+      }
+    });
+  }
 })();

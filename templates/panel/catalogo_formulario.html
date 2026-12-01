@@ -4,7 +4,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=editar-tabs-3">
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=textarea-area-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -104,7 +104,7 @@
       </section>
 
       <div class="producto-editar__pie">
-        <a class="ui-boton ui-boton--neutral" href="{% url 'catalogo_interno' %}">Cancelar</a>
+        <a class="ui-boton ui-boton--aviso" href="{% url 'catalogo_interno' %}">Cancelar</a>
         <button class="ui-boton ui-boton--principal" type="submit">{{ enviar }}</button>
       </div>
     </form>
@@ -156,7 +156,7 @@
         </label>
       </section>
       <div class="producto-editar__pie">
-        <a class="ui-boton ui-boton--neutral" href="{% url 'catalogo_interno' %}">Cancelar</a>
+        <a class="ui-boton ui-boton--aviso" href="{% url 'catalogo_interno' %}">Cancelar</a>
         <button class="ui-boton ui-boton--principal" type="submit">{{ enviar }}</button>
       </div>
     </form>

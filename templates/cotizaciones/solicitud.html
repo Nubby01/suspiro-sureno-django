@@ -5,7 +5,7 @@
 {% block clase_pagina %}cuenta-pagina--cotizar{% endblock %}
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/cotizacion-publica.css' %}?v=limpieza-1">
+  <link rel="stylesheet" href="{% static 'css/cotizacion-publica.css' %}?v=errores-rojo-1">
 {% endblock %}
 
 {% block cuenta %}
@@ -123,11 +123,18 @@
         {% elif resumen.total %}
           <p class="coti-resumen__total"><span class="coti-resumen__total-largo">Total</span><span class="coti-resumen__total-corto">Total estimado</span><strong>{{ resumen.total }}</strong></p>
         {% endif %}
-        <button class="coti-enviar" type="submit" form="envio-cotizacion">
-          Enviar cotización
-        </button>
-        <p class="coti-resumen__nota coti-resumen__nota--largo">Al enviar guardamos tu solicitud. Luego podrás consultarla con el enlace que te mostramos.</p>
-        <p class="coti-resumen__nota coti-resumen__nota--corto">No necesitas una cuenta ni realizar un pago.</p>
+        <div class="coti-acciones">
+          <button class="coti-enviar" type="submit" form="envio-cotizacion">
+            Enviar cotización
+          </button>
+          {% if whatsapp_url %}
+            <a class="coti-enviar coti-enviar--whatsapp" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">
+              Cotizar por WhatsApp
+            </a>
+          {% endif %}
+        </div>
+        <p class="coti-resumen__nota coti-resumen__nota--largo">Al enviar guardamos tu solicitud. Luego podrás consultarla con el enlace que te mostramos. También puedes cotizar por WhatsApp con tu selección lista.</p>
+        <p class="coti-resumen__nota coti-resumen__nota--corto">Envía la solicitud o cotiza por WhatsApp.</p>
         <ul class="coti-sellos">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 12.2 10.7 14.7 15.8 9.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -151,5 +158,5 @@
 
 {% block scripts %}
   {{ block.super }}
-  <script src="{% static 'js/cotizacion-publica.js' %}?v=coti-2"></script>
+  <script src="{% static 'js/cotizacion-publica.js' %}?v=errores-rojo-1"></script>
 {% endblock %}

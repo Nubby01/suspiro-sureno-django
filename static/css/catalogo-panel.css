@@ -156,17 +156,23 @@
   font-size: .82rem;
   font-weight: 700;
 }
-.catalogo-panel__campo .entrada,
+.catalogo-panel__campo .entrada:not(textarea),
 .catalogo-panel__campo select,
 .catalogo-panel__campo input {
   width: 100%;
   min-height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #f7f1e8;
   color: var(--cat-tinta);
   font: inherit;
+}
+.catalogo-panel__campo textarea.entrada,
+.catalogo-panel__campo textarea {
+  border-radius: var(--radio-area, .9rem);
+  padding: .85rem 1rem;
+  line-height: 1.45;
 }
 .catalogo-panel__filtro-acciones {
   display: flex;
@@ -287,7 +293,7 @@
   min-height: 2.35rem;
   padding: .4rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .7rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--cat-tinta);
   font-size: .85rem;
@@ -307,7 +313,7 @@
   height: 2.35rem;
   padding: 0;
   border: 1.5px solid #e0d2c2;
-  border-radius: .7rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--cat-tinta);
   cursor: pointer;
@@ -340,7 +346,7 @@
   min-height: 2.35rem;
   padding: .45rem .65rem;
   border: 0;
-  border-radius: .65rem;
+  border-radius: var(--radio-control, 999px);
   background: transparent;
   color: var(--cat-tinta);
   font: inherit;

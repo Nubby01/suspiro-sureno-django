@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-periodo-tabs-movil-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -21,7 +21,7 @@
     </div>
   </header>
 
-  <form class="fin-formulario" method="post" novalidate>
+  <form class="fin-formulario fin-formulario--compacto" method="post" novalidate>
     {% csrf_token %}
     <section class="fin-formulario__tarjeta">
       <header class="fin-formulario__cabecera">
@@ -34,18 +34,34 @@
         </div>
       </header>
       <div class="fin-formulario__grid">
-        {% for campo in formulario %}
-          <label class="fin-campo{% if campo.name == 'motivo' %} fin-campo--ancho{% endif %}">
-            <span>{{ campo.label }}</span>
-            {{ campo }}
-            {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
-            {% if campo.errors %}<em>{{ campo.errors|striptags }}</em>{% endif %}
-          </label>
-        {% endfor %}
+        <label class="fin-campo">
+          <span>{{ formulario.insumo.label }}</span>
+          {{ formulario.insumo }}
+          {% if formulario.insumo.help_text %}<small>{{ formulario.insumo.help_text }}</small>{% endif %}
+          {% if formulario.insumo.errors %}<em>{{ formulario.insumo.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo">
+          <span>{{ formulario.cantidad.label }}</span>
+          {{ formulario.cantidad }}
+          {% if formulario.cantidad.help_text %}<small>{{ formulario.cantidad.help_text }}</small>{% endif %}
+          {% if formulario.cantidad.errors %}<em>{{ formulario.cantidad.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo">
+          <span>{{ formulario.fecha.label }}</span>
+          {{ formulario.fecha }}
+          {% if formulario.fecha.help_text %}<small>{{ formulario.fecha.help_text }}</small>{% endif %}
+          {% if formulario.fecha.errors %}<em>{{ formulario.fecha.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="fin-campo fin-campo--motivo">
+          <span>{{ formulario.motivo.label }}</span>
+          {{ formulario.motivo }}
+          {% if formulario.motivo.help_text %}<small>{{ formulario.motivo.help_text }}</small>{% endif %}
+          {% if formulario.motivo.errors %}<em>{{ formulario.motivo.errors|striptags }}</em>{% endif %}
+        </label>
       </div>
     </section>
     <div class="fin-formulario__acciones">
-      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_mermas' %}">Cancelar</a>
+      <a class="ui-boton ui-boton--aviso" href="{% url 'finanzas_mermas' %}">Cancelar</a>
       <button class="ui-boton ui-boton--guardar" type="submit">Registrar merma</button>
     </div>
   </form>

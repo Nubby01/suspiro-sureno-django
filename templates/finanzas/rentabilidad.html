@@ -3,13 +3,13 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-periodo-tabs-movil-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+<div class="fin-panel fin-panel--rentabilidad{% if es_presentacion %} fin-panel--presentacion{% endif %}">
   <header class="fin-panel__cabecera">
     <div>
       <p class="fin-panel__kicker">Administración / Finanzas</p>
@@ -25,7 +25,7 @@
       <span>Ingresos por ventas</span>
       <strong>{{ resumen.ingresos_ventas_texto }}</strong>
     </article>
-    <article class="fin-kpi">
+    <article class="fin-kpi fin-kpi--egresos">
       <span>Costos de producción</span>
       <strong>{{ resumen.costos_produccion_texto }}</strong>
       {% if resumen.costos_pendientes %}<em>{{ resumen.costos_pendientes }} pendiente{{ resumen.costos_pendientes|pluralize }}</em>{% endif %}
@@ -48,9 +48,9 @@
             <strong><a class="fin-enlace" href="{% url 'pedido_gestion' fila.codigo %}">{{ fila.codigo }}</a></strong>
             <span>{{ fila.cliente }}</span>
           </div>
-          <em>{{ fila.ingreso_texto }}</em>
-          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.costo_texto }}</em>
-          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.margen_texto }}</em>
+          <em class="fin-dato fin-dato--ingreso">{{ fila.ingreso_texto }}</em>
+          <em class="fin-dato fin-dato--egreso{% if fila.pendiente %} is-pendiente{% endif %}">{{ fila.costo_texto }}</em>
+          <em class="fin-dato fin-dato--margen{% if fila.pendiente %} is-pendiente{% endif %}">{{ fila.margen_texto }}</em>
         </div>
       {% endfor %}
     </div>

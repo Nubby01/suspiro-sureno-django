@@ -25,6 +25,19 @@ class InsumoSelect(forms.Select):
         return option
 
 
+class VarianteSelect(forms.Select):
+    """Select de variantes con data-producto para filtrar por producto en la UI."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(
+            name, value, label, selected, index, subindex=subindex, attrs=attrs
+        )
+        instancia = getattr(value, "instance", None)
+        if instancia is not None and getattr(instancia, "producto_id", None):
+            option["attrs"]["data-producto"] = str(instancia.producto_id)
+        return option
+
+
 class _Base(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -80,6 +93,7 @@ class MovimientoForm(_Base):
     insumo = forms.ModelChoiceField(
         label="Insumo",
         queryset=Insumo.objects.filter(activo=True).order_by("nombre"),
+        empty_label="Selecciona un insumo",
     )
     cantidad = forms.CharField(label="Cantidad", help_text="Cantidad en la unidad del insumo elegido. Ej.: 5 kg si el insumo usa kilogramos. Hasta 3 decimales.")
     motivo = forms.CharField(label="Motivo", max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
@@ -206,8 +220,18 @@ class ConsumosFiltroForm(_Base):
         required=False,
         widget=forms.DateInput(attrs={"type": "date", "class": "entrada", "min": "2000-01-01"}),
     )
-    insumo = forms.ModelChoiceField(label="Insumo", queryset=Insumo.objects.order_by("nombre"), required=False)
-    pedido = forms.ModelChoiceField(label="Pedido", queryset=Pedido.objects.order_by("-creada"), required=False)
+    insumo = forms.ModelChoiceField(
+        label="Insumo",
+        queryset=Insumo.objects.order_by("nombre"),
+        required=False,
+        empty_label="Selecciona un insumo",
+    )
+    pedido = forms.ModelChoiceField(
+        label="Pedido",
+        queryset=Pedido.objects.order_by("-creada"),
+        required=False,
+        empty_label="Selecciona un pedido",
+    )
     incluir_demo = forms.BooleanField(label="Incluir presentación", required=False)
 
     def clean(self):
@@ -233,18 +257,27 @@ class RecetaForm(_Base):
     producto = forms.ModelChoiceField(
         label="Producto",
         queryset=Producto.objects.order_by("nombre"),
+        empty_label="Selecciona un producto",
+        widget=forms.Select(),
     )
     variante = forms.ModelChoiceField(
         label="Variante",
         queryset=VarianteProducto.objects.select_related("producto").order_by("producto__nombre", "orden", "id"),
         required=False,
+        empty_label="Sin variante (todo el producto)",
+        widget=VarianteSelect(),
         help_text="Vacío aplica la receta a todo el producto. Si eliges una variante, solo vale para esa variante.",
     )
     rendimiento = forms.CharField(
         label="Rendimiento",
         help_text="Unidades del producto que produce la receta. Por ejemplo, 1.",
     )
-    insumo = forms.ModelChoiceField(label="Insumo", queryset=Insumo.objects.order_by("nombre"))
+    insumo = forms.ModelChoiceField(
+        label="Insumo",
+        queryset=Insumo.objects.order_by("nombre"),
+        empty_label="Selecciona un insumo",
+        widget=forms.Select(),
+    )
     unidad = forms.ChoiceField(label="Unidad", choices=Insumo.Unidad.choices)
     cantidad = forms.CharField(
         label="Cantidad requerida",
@@ -256,6 +289,20 @@ class RecetaForm(_Base):
         self.fields["variante"].label_from_instance = (
             lambda variante: variante.producto.nombre
             + (f" — {variante.nombre}" if variante.nombre else " — presentación inicial")
+        )
+        unidades = {
+            str(insumo.pk): insumo.get_unidad_display()
+            for insumo in self.fields["insumo"].queryset
+        }
+        campo_insumo = self.fields["insumo"]
+        campo_insumo.widget = InsumoSelect(
+            attrs={"class": "entrada"},
+            unidades=unidades,
+        )
+        # Al reemplazar el widget hay que volver a enlazar las opciones.
+        campo_insumo.widget.choices = campo_insumo.choices
+        campo_insumo.label_from_instance = (
+            lambda insumo: f"{insumo.nombre} · {insumo.get_unidad_display()}"
         )
 
     def clean_rendimiento(self):

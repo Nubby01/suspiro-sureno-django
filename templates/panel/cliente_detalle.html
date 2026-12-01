@@ -3,50 +3,55 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=ficha-5">
-  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-1">
+  <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=cli-sin-borde-1">
+  <link rel="stylesheet" href="{% static 'css/clientes-panel.css' %}?v=cli-sin-borde-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
 <div class="ficha-detalle cli-detalle">
-  <header class="ficha-detalle__cabecera">
-    <div class="cli-detalle__hero">
-      <span class="cli-avatar" aria-hidden="true">{{ iniciales }}</span>
-      <div>
-        <p class="ficha-detalle__migas">
-          <a href="{% url 'clientes_gestion' %}">Clientes</a>
-          <span aria-hidden="true">›</span>
-          <span>Detalle</span>
-        </p>
-        <h1>{{ cliente.get_full_name|default:cliente.email }}</h1>
-        <p class="ficha-detalle__fecha">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
-          Registro {{ cliente.date_joined|date:"j M Y" }} · {{ cliente.date_joined|date:"H:i" }}
-        </p>
+  <section class="cli-detalle__resumen">
+    <header class="ficha-detalle__cabecera">
+      <div class="cli-detalle__hero">
+        <span class="cli-avatar" aria-hidden="true">{{ iniciales }}</span>
+        <div>
+          <p class="ficha-detalle__migas">
+            <a href="{% url 'clientes_gestion' %}">Clientes</a>
+            <span aria-hidden="true">›</span>
+            <span>Detalle</span>
+          </p>
+          <h1>{{ cliente.get_full_name|default:cliente.email }}</h1>
+          <p class="ficha-detalle__fecha">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>
+            Cliente desde el {{ cliente.date_joined|date:"j" }} de {{ cliente.date_joined|date:"F" }} de {{ cliente.date_joined|date:"Y" }}
+          </p>
+        </div>
       </div>
-    </div>
-    {% if cliente.is_active %}
-      <span class="cli-estado cli-estado--activa">Activa</span>
-    {% else %}
-      <span class="cli-estado cli-estado--inactiva">Inactiva</span>
-    {% endif %}
-  </header>
+      {% if cliente.is_active %}
+        <span class="cli-estado cli-estado--activa">Activa</span>
+      {% else %}
+        <span class="cli-estado cli-estado--inactiva">Inactiva</span>
+      {% endif %}
+    </header>
 
-  <section class="cli-detalle__metricas" aria-label="Resumen comercial">
-    <div class="cli-detalle__metrica">
-      <span>Pedidos</span>
-      <strong>{{ resumen_cliente.pedidos }}</strong>
-    </div>
-    <div class="cli-detalle__metrica">
-      <span>Total comprado</span>
-      <strong>{{ resumen_cliente.total_texto }}</strong>
-    </div>
-    <div class="cli-detalle__metrica">
-      <span>Última compra</span>
-      <strong>{% if resumen_cliente.ultima %}{{ resumen_cliente.ultima|date:"j M Y" }}{% else %}Sin compras{% endif %}</strong>
-    </div>
+    <section class="cli-detalle__metricas" aria-label="Resumen comercial">
+      <article class="cli-detalle__metrica">
+        <span>Pedidos</span>
+        <strong>{{ resumen_cliente.pedidos }}</strong>
+        <em>Pedidos registrados</em>
+      </article>
+      <article class="cli-detalle__metrica">
+        <span>Total comprado</span>
+        <strong>{{ resumen_cliente.total_texto }}</strong>
+        <em>Compras acumuladas</em>
+      </article>
+      <article class="cli-detalle__metrica">
+        <span>Última compra</span>
+        <strong>{% if resumen_cliente.ultima %}{{ resumen_cliente.ultima|date:"j M Y" }}{% else %}Sin compras{% endif %}</strong>
+        <em>Fecha de compra</em>
+      </article>
+    </section>
   </section>
 
   <div class="cli-detalle__cuerpo">

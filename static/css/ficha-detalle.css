@@ -63,16 +63,20 @@
 .ficha-detalle__accion {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  min-height: 2.55rem;
-  padding: .45rem .95rem;
+  justify-content: center;
+  gap: .45rem;
+  width: auto;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem 1.15rem;
   border: 1.5px solid #ddd6cc;
-  border-radius: .8rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--fd-tinta);
   font-size: .9rem;
   font-weight: 650;
   text-decoration: none;
+  white-space: nowrap;
 }
 .ficha-detalle__accion:hover {
   border-color: #f0b27a;
@@ -319,21 +323,27 @@
   display: flex;
   flex-wrap: wrap;
   gap: .55rem;
+  align-items: center;
 }
 .ficha-botones__boton {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  min-height: 2.55rem;
-  padding: .45rem .95rem;
+  justify-content: center;
+  gap: .45rem;
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  min-height: 2.75rem;
+  padding: .55rem 1.15rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .8rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--fd-tinta);
   font: inherit;
   font-size: .9rem;
   font-weight: 650;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 .ficha-botones__boton:hover {
@@ -494,20 +504,48 @@
   font-size: .82rem;
   font-weight: 700;
 }
-.ficha-gestion .entrada,
-.ficha-gestion textarea,
+.ficha-gestion .entrada:not(textarea),
 .ficha-gestion select {
   width: 100%;
   min-height: 2.75rem;
   padding: .55rem .85rem;
   border: 1.5px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff8f1;
   color: var(--fd-tinta);
   font: inherit;
   box-sizing: border-box;
 }
-.ficha-gestion textarea { min-height: 5.5rem; resize: vertical; }
+.ficha-gestion textarea,
+.ficha-gestion textarea.entrada {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: .85rem 1rem;
+  border: 1.5px solid #e0d2c2;
+  border-radius: var(--radio-area, .9rem);
+  background: #fff8f1;
+  color: var(--fd-tinta);
+  font: inherit;
+  line-height: 1.45;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.ficha-gestion .ui-boton,
+.ficha-card--acciones .ui-boton,
+.ficha-gestion button.ui-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .55rem 1.25rem;
+  border-radius: var(--radio-control, 999px);
+  white-space: nowrap;
+}
 
 @media (max-width: 900px) {
   .ficha-card__resumen-grid {

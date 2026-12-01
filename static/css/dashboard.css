@@ -41,6 +41,16 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
+.dashboard__cabecera-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .65rem;
+}
+.dashboard__cabecera-acciones .panel-escenario {
+  margin: 0;
+}
 .dashboard .dashboard__kicker {
   margin-bottom: .35rem;
   color: var(--dash-suave);
@@ -58,14 +68,127 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: .45rem .9rem;
+  padding: .45rem 1rem;
   border: 1px solid #e0d2c2;
-  border-radius: .85rem;
+  border-radius: var(--radio-control, 999px);
   background: #fff;
   color: var(--dash-suave);
   font-size: .82rem;
   font-weight: 600;
   white-space: nowrap;
+}
+.dashboard__periodo-badge--movil {
+  display: none;
+}
+
+.dashboard-periodo {
+  display: grid;
+  gap: .75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dashboard-periodo__rapidos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .28rem;
+  padding: .22rem;
+  border: 1px solid #eadfce;
+  border-radius: var(--radio-control, 999px);
+  background: #faf7f2;
+  width: fit-content;
+  max-width: 100%;
+}
+.dashboard-periodo__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: .3rem .95rem;
+  border-radius: var(--radio-control, 999px);
+  color: var(--dash-tinta);
+  font-size: .86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.dashboard-periodo__chip:hover {
+  background: #f0e7dc;
+  color: var(--dash-tinta);
+}
+.dashboard-periodo__chip.is-activa {
+  background: #3f322a;
+  color: #fff;
+}
+.dashboard-periodo__chip.is-activa:hover {
+  background: #322820;
+  color: #fff;
+}
+.dashboard-periodo__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: .75rem;
+  align-items: end;
+}
+.dashboard-periodo__campo {
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--dash-suave);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.dashboard-periodo__campo .entrada,
+.dashboard-periodo__campo input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: .5rem .85rem;
+  border: 1.5px solid #ddd6cc;
+  border-radius: var(--radio-control, 999px);
+  background: #fff;
+  color: var(--dash-tinta);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  box-sizing: border-box;
+}
+.dashboard-periodo__campo .entrada:focus,
+.dashboard-periodo__campo input[type="date"]:focus {
+  outline: 2px solid #f0b27a;
+  outline-offset: 1px;
+  border-color: #c9b6a4;
+}
+.dashboard-periodo__acciones {
+  display: flex;
+  align-items: stretch;
+}
+.dashboard-periodo__aplicar {
+  min-height: 2.6rem;
+  padding: .5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dash-acento);
+  color: #fff;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, transform .15s;
+}
+.dashboard-periodo__aplicar:hover {
+  background: #a84416;
+}
+.dashboard-periodo__aplicar:focus-visible {
+  outline: 3px solid var(--dash-acento);
+  outline-offset: 3px;
 }
 
 .dashboard__metricas {
@@ -90,10 +213,37 @@ a.dashboard-metrica:hover {
   box-shadow: 0 8px 20px #49382f12;
   transform: translateY(-1px);
 }
-.dashboard-metrica--ingresos { background: linear-gradient(180deg, #fff6ef 0%, #fff 72%); border-color: #f0d4bf; }
+.dashboard-metrica--ingresos { background: linear-gradient(180deg, #f3faf6 0%, #fff 72%); border-color: #cfe3d7; }
 .dashboard-metrica--ventas { background: linear-gradient(180deg, #fff8f0 0%, #fff 72%); border-color: #f0d9b8; }
 .dashboard-metrica--cotizaciones { background: linear-gradient(180deg, #f3f8fa 0%, #fff 72%); border-color: #cfe0e6; }
 .dashboard-metrica--ticket { background: linear-gradient(180deg, #f4f8f2 0%, #fff 72%); border-color: #d5e4cf; }
+.dashboard-metrica--asignados {
+  background: linear-gradient(180deg, #f3f8fa 0%, #fff 72%);
+  border-color: #cfe0e6;
+}
+.dashboard-metrica--asignados:hover { border-color: #9fc0cd; }
+.dashboard-metrica--recibidos {
+  background: linear-gradient(180deg, #fff8f0 0%, #fff 72%);
+  border-color: #f0d9b8;
+}
+.dashboard-metrica--recibidos:hover { border-color: #e0b896; }
+.dashboard-metrica--preparacion {
+  background: linear-gradient(180deg, #fff6ef 0%, #fff 72%);
+  border-color: #f0d4bf;
+}
+.dashboard-metrica--preparacion:hover { border-color: #e0b896; }
+.dashboard-metrica--listos {
+  background: linear-gradient(180deg, #f3faf6 0%, #fff 72%);
+  border-color: #cfe3d7;
+}
+.dashboard-metrica--listos:hover { border-color: #a8cbb8; }
+.dashboard--trabajo .dashboard-metrica {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.dashboard--trabajo a.dashboard-metrica:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(73, 56, 47, .08);
+}
 .dashboard-metrica__nombre {
   display: flex;
   justify-content: space-between;
@@ -105,8 +255,12 @@ a.dashboard-metrica:hover {
 }
 .dashboard-metrica__nombre svg { flex-shrink: 0; color: var(--dash-acento); }
 .dashboard-metrica--ventas .dashboard-metrica__nombre svg { color: #d97706; }
-.dashboard-metrica--cotizaciones .dashboard-metrica__nombre svg { color: var(--dash-info); }
-.dashboard-metrica--ticket .dashboard-metrica__nombre svg { color: var(--dash-exito); }
+.dashboard-metrica--cotizaciones .dashboard-metrica__nombre svg,
+.dashboard-metrica--asignados .dashboard-metrica__nombre svg { color: var(--dash-info); }
+.dashboard-metrica--recibidos .dashboard-metrica__nombre svg { color: #d97706; }
+.dashboard-metrica--preparacion .dashboard-metrica__nombre svg { color: #c4521c; }
+.dashboard-metrica--ticket .dashboard-metrica__nombre svg,
+.dashboard-metrica--listos .dashboard-metrica__nombre svg { color: var(--dash-exito); }
 .dashboard-metrica > strong {
   font-size: clamp(1.35rem, 2.4vw, 1.85rem);
   font-weight: 750;
@@ -116,9 +270,17 @@ a.dashboard-metrica:hover {
   color: var(--dash-tinta);
   overflow-wrap: anywhere;
 }
-.dashboard-metrica--ingresos > strong { color: #9a3412; }
-.dashboard-metrica--ticket > strong { color: #2f5c2b; }
+.dashboard-metrica--ingresos > strong { color: #2f6b4f; }
+.dashboard-metrica--ticket > strong,
+.dashboard-metrica--listos > strong { color: #2f5c2b; }
+.dashboard-metrica--asignados > strong { color: #2f5f73; }
+.dashboard-metrica--recibidos > strong { color: #b45309; }
+.dashboard-metrica--preparacion > strong { color: #c4521c; }
 .dashboard-metrica__nota { color: var(--dash-suave); font-size: .74rem; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard--trabajo .dashboard-metrica { transition: none; }
+  .dashboard--trabajo a.dashboard-metrica:hover { transform: none; }
+}
 
 .dashboard-tarjeta {
   min-width: 0;
@@ -403,11 +565,32 @@ a.dashboard-metrica:hover {
   border: 1px solid #eadfce;
   border-radius: .9rem;
   background: #faf7f2;
-  transition: border-color .15s, box-shadow .15s;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 a.dashboard-finanzas__item:hover {
+  transform: translateY(-2px);
   border-color: #d8b79e;
-  box-shadow: 0 6px 16px #49382f10;
+  box-shadow: 0 8px 18px rgba(73, 56, 47, .08);
+}
+.dashboard-finanzas__item--ingresos {
+  background: #f3faf6;
+  border-color: #cfe3d7;
+}
+.dashboard-finanzas__item--egresos {
+  background: #fff5f3;
+  border-color: #edd0cb;
+}
+.dashboard-finanzas__item--flujo {
+  background: #fff8f1;
+  border-color: #efd7c0;
+}
+.dashboard-finanzas__item--mermas {
+  background: #fff9eb;
+  border-color: #ead8a8;
+}
+.dashboard-finanzas__item--ventas {
+  background: #f4efe8;
+  border-color: #ddd0c2;
 }
 .dashboard-finanzas__item span {
   color: var(--dash-suave);
@@ -424,16 +607,16 @@ a.dashboard-finanzas__item:hover {
   color: var(--dash-tinta);
   overflow-wrap: anywhere;
 }
+.dashboard-finanzas__item--ingresos strong { color: #2f6b4f; }
+.dashboard-finanzas__item--egresos strong { color: #9c2f2f; }
+.dashboard-finanzas__item--flujo strong { color: #a34416; }
+.dashboard-finanzas__item--mermas strong { color: #8a4b12; }
 .dashboard-finanzas__item em {
   color: var(--dash-suave);
   font-size: .72rem;
   font-style: normal;
   font-weight: 600;
 }
-.dashboard-finanzas__item--ingresos strong { color: #2f6b4f; }
-.dashboard-finanzas__item--egresos strong { color: #9c2f2f; }
-.dashboard-finanzas__item--flujo strong { color: #a34416; }
-.dashboard-finanzas__item--mermas strong { color: #8a4b12; }
 .dashboard-finanzas__evolucion {
   margin-top: 1rem;
   padding-top: .85rem;
@@ -537,7 +720,51 @@ a.dashboard-finanzas__item:hover {
     display: inline-flex;
     align-items: center;
   }
-  .dashboard__periodo-badge { white-space: normal; }
+  .dashboard__periodo-badge--escritorio { display: none; }
+  .dashboard-periodo__rapidos {
+    width: 100%;
+    align-items: center;
+    gap: .2rem;
+    padding: .2rem;
+    border-radius: .8rem;
+    background: #f7f2ea;
+  }
+  .dashboard-periodo__chip {
+    min-height: 2rem;
+    padding: .28rem .62rem;
+    border-radius: .6rem;
+    font-size: .76rem;
+  }
+  .dashboard__periodo-badge--movil {
+    display: inline-flex;
+    flex: 1 0 100%;
+    align-self: stretch;
+    justify-content: center;
+    min-height: 0;
+    margin: .12rem 0 0;
+    padding: .32rem .4rem .2rem;
+    border: 0;
+    border-top: 1px solid #e5d8c8;
+    border-radius: 0;
+    background: transparent;
+    color: #8a7463;
+    font-size: .7rem;
+    font-weight: 650;
+    letter-spacing: .01em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .dashboard__cabecera-acciones {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .dashboard__cabecera-acciones .panel-escenario {
+    width: 100%;
+  }
+  .dashboard-periodo__campos {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-periodo__aplicar { width: 100%; }
   .dashboard-cierre { flex-wrap: wrap; }
   .dashboard-cierre > a { margin-left: 3.5rem; }
 }

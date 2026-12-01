@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=fechas-4">
+  <link rel="stylesheet" href="{% static 'css/cotizaciones-panel.css' %}?v=filtros-barra-2">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -88,43 +88,37 @@
 
     <form class="cotiz-panel-filtros" method="get">
       {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+      <input type="hidden" name="orden" value="{{ orden }}">
       <label class="visually-hidden" for="id_q">Buscar por cliente o código</label>
       <div class="cotiz-panel-filtros__buscar">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar por cliente o código...">
+        <input id="id_q" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar por cliente o código..." autocomplete="off">
       </div>
-
       {% now "Y" as anio_actual %}
       <div class="cotiz-panel-filtros__fechas" data-fechas-grupo>
         <div class="campo">
-          <label for="id_desde">Desde</label>
-          <input id="id_desde" class="entrada" type="date" name="desde" value="{{ desde }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+          <label class="visually-hidden" for="id_desde">Desde</label>
+          <input id="id_desde" class="entrada" type="date" name="desde" value="{{ desde }}" placeholder="Desde" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31" aria-label="Desde">
         </div>
         <div class="campo">
-          <label for="id_hasta">Hasta</label>
-          <input id="id_hasta" class="entrada" type="date" name="hasta" value="{{ hasta }}" placeholder="dd-mm-aaaa" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+          <label class="visually-hidden" for="id_hasta">Hasta</label>
+          <input id="id_hasta" class="entrada" type="date" name="hasta" value="{{ hasta }}" placeholder="Hasta" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31" aria-label="Hasta">
         </div>
       </div>
+      <a
+        class="cotiz-orden"
+        href="?{% if estado %}estado={{ estado }}&amp;{% endif %}{% if busqueda %}q={{ busqueda|urlencode }}&amp;{% endif %}{% if desde %}desde={{ desde }}&amp;{% endif %}{% if hasta %}hasta={{ hasta }}&amp;{% endif %}orden={% if orden == 'recientes' %}antiguas{% else %}recientes{% endif %}"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h4"/><path d="m17 8 3 3-3 3M20 11V4"/></svg>
+        {% if orden == "recientes" %}Más recientes{% else %}Más antiguas{% endif %}
+      </a>
+      <button class="cotiz-panel-filtros__aplicar" type="submit">Aplicar</button>
+      {% if hay_filtros %}
+        <a class="cotiz-panel-filtros__limpiar" href="{% url 'cotizaciones_gestion' %}">Restablecer</a>
+      {% endif %}
       {% if error_fechas %}
         <p class="cotiz-panel-filtros__error" role="alert">{{ error_fechas }}</p>
       {% endif %}
-
-      <input type="hidden" name="orden" value="{{ orden }}">
-      <div class="cotiz-panel-filtros__pie">
-        <a
-          class="cotiz-orden"
-          href="?{% if estado %}estado={{ estado }}&amp;{% endif %}{% if busqueda %}q={{ busqueda|urlencode }}&amp;{% endif %}{% if desde %}desde={{ desde }}&amp;{% endif %}{% if hasta %}hasta={{ hasta }}&amp;{% endif %}orden={% if orden == 'recientes' %}antiguas{% else %}recientes{% endif %}"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h4"/><path d="m17 8 3 3-3 3M20 11V4"/></svg>
-          {% if orden == "recientes" %}Más recientes primero{% else %}Más antiguas primero{% endif %}
-        </a>
-        <div class="cotiz-panel-filtros__acciones">
-          {% if hay_filtros %}
-            <a class="cotiz-panel-filtros__limpiar" href="{% url 'cotizaciones_gestion' %}">Limpiar</a>
-          {% endif %}
-          <button class="cotiz-panel-filtros__aplicar" type="submit">Aplicar filtros</button>
-        </div>
-      </div>
     </form>
 
     <nav class="cotiz-filtros" aria-label="Filtrar por estado">

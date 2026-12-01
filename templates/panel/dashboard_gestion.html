@@ -1,6 +1,6 @@
 {% extends "panel/indice.html" %}
 {% load static %}
-{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=resumen-negocio-5">{% endblock %}
+{% block estilos_extra %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=periodo-radio-suave-1">{% endblock %}
 {% block panel_intro %}{% endblock %}
 {% block panel_cuerpo %}
 <div class="dashboard">
@@ -10,16 +10,44 @@
       <h1>Resumen del negocio</h1>
       <p class="dashboard__periodo">Consulta el rendimiento y las operaciones de tu repostería.</p>
     </div>
-    <span class="dashboard__periodo-badge">Últimos 30 días · {{ comercial.desde|date:"d M" }} – {{ comercial.hasta|date:"d M Y" }}</span>
+    <div class="dashboard__cabecera-acciones">
+      {% include "panel/_escenario_selector.html" %}
+      <span class="dashboard__periodo-badge dashboard__periodo-badge--escritorio">{{ comercial.etiqueta_periodo }} · {{ comercial.desde_fecha|date:"d M" }} – {{ comercial.hasta_fecha|date:"d M Y" }}</span>
+    </div>
   </header>
 
-  <section class="dashboard__metricas" aria-label="Indicadores comerciales de los últimos 30 días">
-    <a class="dashboard-metrica dashboard-metrica--ingresos" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo=30">
+  {% now "Y" as anio_actual %}
+  <form class="dashboard-periodo" method="get" action="" data-fechas-grupo aria-label="Período del resumen">
+    <div class="dashboard-periodo__rapidos" role="group" aria-label="Período rápido">
+      {% for valor, etiqueta in periodos_inicio %}
+        <a class="dashboard-periodo__chip{% if filtros_inicio.periodo == valor and not filtros_inicio.es_rango %} is-activa{% endif %}"
+           href="?periodo={{ valor }}">{{ etiqueta }}</a>
+      {% endfor %}
+      <span class="dashboard__periodo-badge dashboard__periodo-badge--movil" title="{{ comercial.etiqueta_periodo }}">{{ comercial.desde_fecha|date:"d/m" }} – {{ comercial.hasta_fecha|date:"d/m/y" }}</span>
+    </div>
+    <div class="dashboard-periodo__campos">
+      <label class="dashboard-periodo__campo" for="inicio-desde">
+        <span>Desde</span>
+        <input id="inicio-desde" class="entrada" type="date" name="desde" value="{{ comercial.desde_fecha|date:'Y-m-d' }}" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+      </label>
+      <label class="dashboard-periodo__campo" for="inicio-hasta">
+        <span>Hasta</span>
+        <input id="inicio-hasta" class="entrada" type="date" name="hasta" value="{{ comercial.hasta_fecha|date:'Y-m-d' }}" min="2000-01-01" max="{{ anio_actual|add:2 }}-12-31">
+      </label>
+      <input type="hidden" name="periodo" value="rango">
+      <div class="dashboard-periodo__acciones">
+        <button type="submit" class="dashboard-periodo__aplicar">Aplicar fechas</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="dashboard__metricas" aria-label="Indicadores comerciales de {{ comercial.etiqueta_periodo|lower }}">
+    <a class="dashboard-metrica dashboard-metrica--ingresos" href="{% url 'pedidos_gestion' %}?{{ comercial.query_ventas }}">
       <span class="dashboard-metrica__nombre">Ingresos por ventas {% include "panel/_icono_dashboard.html" with icono="ingresos" %}</span>
       <strong>{{ comercial.ingresos }}</strong>
       <span class="dashboard-metrica__nota">Total cobrado en ventas</span>
     </a>
-    <a class="dashboard-metrica dashboard-metrica--ventas" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo=30">
+    <a class="dashboard-metrica dashboard-metrica--ventas" href="{% url 'pedidos_gestion' %}?{{ comercial.query_ventas }}">
       <span class="dashboard-metrica__nombre">Ventas {% include "panel/_icono_dashboard.html" with icono="ventas" %}</span>
       <strong>{{ comercial.ventas }}</strong>
       <span class="dashboard-metrica__nota">Ventas registradas</span>
@@ -29,7 +57,7 @@
       <strong>{{ comercial.cotizaciones }}</strong>
       <span class="dashboard-metrica__nota">Solicitudes recibidas</span>
     </a>
-    <a class="dashboard-metrica dashboard-metrica--ticket" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo=30">
+    <a class="dashboard-metrica dashboard-metrica--ticket" href="{% url 'pedidos_gestion' %}?{{ comercial.query_ventas }}">
       <span class="dashboard-metrica__nombre">Ticket promedio {% include "panel/_icono_dashboard.html" with icono="grafico" %}</span>
       <strong>{{ comercial.ticket_promedio }}</strong>
       <span class="dashboard-metrica__nota">Ingreso por venta</span>
@@ -59,7 +87,7 @@
         <strong>{{ finanzas.mermas_texto }}</strong>
         <em>{{ finanzas.mermas_count }} registro{{ finanzas.mermas_count|pluralize:"s" }}</em>
       </a>
-      <a class="dashboard-finanzas__item dashboard-finanzas__item--ventas" href="{% url 'pedidos_gestion' %}?ventas=1&amp;periodo={{ finanzas.periodo }}">
+      <a class="dashboard-finanzas__item dashboard-finanzas__item--ventas" href="{% url 'pedidos_gestion' %}?{{ comercial.query_ventas }}">
         <span>Ventas del período</span>
         <strong>{{ finanzas.ventas }}</strong>
       </a>
@@ -86,7 +114,7 @@
   <section class="dashboard-tarjeta" aria-labelledby="titulo-vendidos">
     <header class="dashboard-tarjeta__cabecera">
       <h2 id="titulo-vendidos">Productos más vendidos</h2>
-      <span>Últimos 30 días</span>
+      <span>{{ comercial.etiqueta_periodo }}</span>
     </header>
     {% if comercial.productos %}
       <ol class="dashboard-ranking">

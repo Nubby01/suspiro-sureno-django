@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-periodo-tabs-movil-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -23,59 +23,83 @@
 
   {% include "finanzas/_filtros.html" with seccion="resumen" %}
 
-  <p class="fin-panel__rango">Del {{ resumen.desde|date:"j M Y" }} al {{ resumen.hasta|date:"j M Y" }}.</p>
-
-  <section class="fin-kpis" aria-label="Indicadores financieros">
-    <article class="fin-kpi fin-kpi--ingresos">
-      <span>Ingresos</span>
-      <strong>{{ resumen.ingresos_texto }}</strong>
-      <em>{{ resumen.ventas }} venta{{ resumen.ventas|pluralize }}</em>
-    </article>
-    <article class="fin-kpi fin-kpi--egresos">
-      <span>Egresos de caja</span>
-      <strong>{{ resumen.egresos_texto }}</strong>
-      <em>Compras y gastos del período</em>
-    </article>
-    <article class="fin-kpi fin-kpi--saldo">
-      <span>Flujo neto</span>
-      <strong>{{ resumen.flujo_texto }}</strong>
-      <em>Ticket {{ resumen.ticket_texto }}</em>
-    </article>
-    <article class="fin-kpi">
-      <span>Margen bruto</span>
-      <strong>{{ resumen.margen_bruto_texto }}</strong>
-      <em>Ventas − costos producción</em>
-    </article>
-    <article class="fin-kpi">
-      <span>Resultado operativo</span>
-      <strong>{{ resumen.resultado_operativo_texto }}</strong>
-      <em>Tras gastos y mermas</em>
-    </article>
-    <article class="fin-kpi">
-      <span>Mermas</span>
-      <strong>{{ resumen.mermas_valorizadas_texto }}</strong>
-      <em>{% if resumen.mermas_pendientes %}{{ resumen.mermas_pendientes }} pendiente{{ resumen.mermas_pendientes|pluralize }}{% else %}{{ resumen.mermas_count }} registro{{ resumen.mermas_count|pluralize }}{% endif %}</em>
-    </article>
-  </section>
-
-  <section class="fin-desglose" aria-label="Desglose">
-    <div>
-      <h2>Ingresos</h2>
-      <ul>
-        <li><span>Ventas por pedido</span><strong>{{ resumen.ingresos_ventas_texto }}</strong></li>
-        <li><span>Movimientos manuales</span><strong>{{ resumen.ingresos_manuales_texto }}</strong></li>
-      </ul>
+  <section class="fin-bloque">
+    <div class="fin-bloque__cabeza">
+      <h2 class="fin-periodo__titulo">Resumen del período</h2>
+      <p class="fin-panel__rango">Del {{ resumen.desde|date:"j M Y" }} al {{ resumen.hasta|date:"j M Y" }}.</p>
     </div>
-    <div>
-      <h2>Egresos y costos</h2>
-      <ul>
-        <li><span>Compras de insumos</span><strong>{{ resumen.egresos_compras_texto }}</strong></li>
-        <li><span>Gastos operativos</span><strong>{{ resumen.egresos_operativos_texto }}</strong></li>
-        <li><span>Costos de producción</span><strong>{{ resumen.costos_produccion_texto }}</strong></li>
+    <div class="fin-kpis" aria-label="Indicadores financieros">
+      <article class="fin-kpi fin-kpi--ingresos">
+        <span>Ingresos</span>
+        <strong>{{ resumen.ingresos_texto }}</strong>
+        <em>{{ resumen.ventas }} venta{{ resumen.ventas|pluralize }}</em>
+      </article>
+      <article class="fin-kpi fin-kpi--egresos">
+        <span>Egresos de caja</span>
+        <strong>{{ resumen.egresos_texto }}</strong>
+        <em>Compras y gastos del período</em>
+      </article>
+      <article class="fin-kpi fin-kpi--saldo">
+        <span>Flujo neto</span>
+        <strong>{{ resumen.flujo_texto }}</strong>
+        <em>Ticket {{ resumen.ticket_texto }}</em>
+      </article>
+      <article class="fin-kpi fin-kpi--margen">
+        <span>Margen bruto</span>
+        <strong>{{ resumen.margen_bruto_texto }}</strong>
+        <em>Ventas − costos producción</em>
+      </article>
+      <article class="fin-kpi fin-kpi--resultado">
+        <span>Resultado operativo</span>
+        <strong>{{ resumen.resultado_operativo_texto }}</strong>
+        <em>Tras gastos y mermas</em>
+      </article>
+      <article class="fin-kpi fin-kpi--mermas">
+        <span>Mermas</span>
+        <strong>{{ resumen.mermas_valorizadas_texto }}</strong>
+        <em>{% if resumen.mermas_pendientes %}{{ resumen.mermas_pendientes }} pendiente{{ resumen.mermas_pendientes|pluralize }}{% else %}{{ resumen.mermas_count }} registro{{ resumen.mermas_count|pluralize }}{% endif %}</em>
+      </article>
+    </div>
+
+    <div class="fin-desglose" aria-label="Desglose">
+      <article class="fin-desglose__caja fin-desglose__caja--ingresos">
+        <header class="fin-desglose__cabecera">
+          <span class="fin-desglose__icono fin-desglose__icono--ingreso" aria-hidden="true">↓</span>
+          <h2>Ingresos</h2>
+        </header>
+        <ul>
+          <li><span>Ventas por pedido</span><strong class="fin-dato fin-dato--ingreso">{{ resumen.ingresos_ventas_texto }}</strong></li>
+          <li><span>Movimientos manuales</span><strong class="fin-dato fin-dato--ingreso">{{ resumen.ingresos_manuales_texto }}</strong></li>
+        </ul>
+        <p class="fin-desglose__total">
+          <span>Total ingresos</span>
+          <strong class="fin-dato fin-dato--ingreso">{{ resumen.ingresos_texto }}</strong>
+        </p>
+      </article>
+      <article class="fin-desglose__caja fin-desglose__caja--egresos">
+        <header class="fin-desglose__cabecera">
+          <span class="fin-desglose__icono fin-desglose__icono--egreso" aria-hidden="true">↑</span>
+          <h2>Egresos y costos</h2>
+        </header>
+        <ul>
+          <li><span>Compras de insumos</span><strong class="fin-dato fin-dato--egreso">{{ resumen.egresos_compras_texto }}</strong></li>
+          <li><span>Gastos operativos</span><strong class="fin-dato fin-dato--egreso">{{ resumen.egresos_operativos_texto }}</strong></li>
+        </ul>
+        <p class="fin-desglose__total">
+          <span>Total egresos de caja</span>
+          <strong class="fin-dato fin-dato--egreso">{{ resumen.egresos_texto }}</strong>
+        </p>
+        <p class="fin-desglose__extra">
+          <span>Costos de producción</span>
+          <strong class="fin-dato fin-dato--egreso">{{ resumen.costos_produccion_texto }}</strong>
+        </p>
         {% if resumen.costos_pendientes %}
-          <li><span>Costos sin valorizar</span><strong>{{ resumen.costos_pendientes }} pendiente{{ resumen.costos_pendientes|pluralize }}</strong></li>
+          <p class="fin-desglose__extra fin-desglose__extra--aviso">
+            <span>Costos sin valorizar</span>
+            <strong class="fin-dato fin-dato--merma">{{ resumen.costos_pendientes }} pendiente{{ resumen.costos_pendientes|pluralize }}</strong>
+          </p>
         {% endif %}
-      </ul>
+      </article>
     </div>
   </section>
 
@@ -118,7 +142,7 @@
               </div>
               <div class="fin-tabla__meta">
                 <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M" }}</time>
-                <em>{{ fila.monto_texto }}</em>
+                <em class="fin-dato fin-dato--ingreso">{{ fila.monto_texto }}</em>
               </div>
             </div>
           {% endfor %}
@@ -142,7 +166,7 @@
               </div>
               <div class="fin-tabla__meta">
                 <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M" }}</time>
-                <em>{{ fila.monto_texto }}</em>
+                <em class="fin-dato fin-dato--egreso">{{ fila.monto_texto }}</em>
               </div>
             </div>
           {% endfor %}

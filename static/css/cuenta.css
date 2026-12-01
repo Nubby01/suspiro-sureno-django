@@ -158,10 +158,16 @@ body:has(.cuenta-pagina) {
   min-height: 2.75rem;
   padding: 0.55rem 0.75rem;
   border: 1.5px solid var(--beige-rose);
-  border-radius: 0.8rem;
+  border-radius: var(--radio-control, 999px);
   background: #fffdf9;
   color: var(--chocolate);
   font: inherit;
+}
+
+textarea.entrada {
+  border-radius: var(--radio-area, .9rem);
+  padding: .85rem 1rem;
+  line-height: 1.45;
 }
 
 .entrada:focus-visible {

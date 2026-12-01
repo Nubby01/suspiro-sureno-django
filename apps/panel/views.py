@@ -12,7 +12,6 @@ from apps.cuentas.models import Usuario
 from apps.cuentas.permisos import RequiereRolMixin
 from .demostracion import (
     ESCENARIO_COMERCIAL,
-    ESCENARIO_HISTORICO,
     filtro_demo,
     guardar_escenario,
     origen_finanzas_desde_request,
@@ -21,7 +20,12 @@ from .forms import AyudanteForm
 from .listado import listado_interno
 from .navegacion import contexto_panel
 from .resumen import resumen_gestion
-from .dashboard import dashboard_gestion, dashboard_trabajo, estado_financiero_inicio
+from .dashboard import (
+    PERIODOS_INICIO,
+    dashboard_gestion,
+    dashboard_trabajo,
+    estado_financiero_inicio,
+)
 
 
 def _iniciales_cliente(cliente):
@@ -53,13 +57,28 @@ class GestionView(_PanelView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto["resumen"] = resumen_gestion(request=self.request)
-        contexto["comercial"] = dashboard_gestion(request=self.request)
         periodo = self.request.GET.get("periodo", "30")
+        desde = self.request.GET.get("desde", "") or None
+        hasta = self.request.GET.get("hasta", "") or None
         origen = origen_finanzas_desde_request(self.request)
-        contexto["finanzas"] = estado_financiero_inicio(
-            periodo=periodo, origen=origen, request=self.request
+        contexto["resumen"] = resumen_gestion(request=self.request)
+        contexto["comercial"] = dashboard_gestion(
+            request=self.request, periodo=periodo, desde=desde, hasta=hasta
         )
+        contexto["finanzas"] = estado_financiero_inicio(
+            periodo=periodo,
+            origen=origen,
+            request=self.request,
+            desde=desde,
+            hasta=hasta,
+        )
+        contexto["periodos_inicio"] = PERIODOS_INICIO
+        contexto["filtros_inicio"] = {
+            "periodo": contexto["comercial"]["periodo"],
+            "desde": desde or "",
+            "hasta": hasta or "",
+            "es_rango": contexto["comercial"]["es_rango"],
+        }
         return contexto
 
 
@@ -72,13 +91,6 @@ class EscenarioPanelView(RequiereRolMixin, View):
         valor = request.POST.get("escenario") or request.GET.get("escenario") or ESCENARIO_COMERCIAL
         guardar_escenario(request, valor)
         siguiente = request.POST.get("siguiente") or request.META.get("HTTP_REFERER") or reverse_lazy("gestion")
-        if valor == ESCENARIO_HISTORICO:
-            messages.info(
-                request,
-                "Vista con histórico del panel. Los totales pueden incluir actividad ilustrativa; no sustituye la operación habitual.",
-            )
-        else:
-            messages.info(request, "Vista de operación habitual: el histórico del panel queda oculto en los listados.")
         return HttpResponseRedirect(siguiente)
 
 

@@ -33,7 +33,7 @@ def _filtros(request):
     from apps.panel.demostracion import origen_finanzas_desde_request
 
     return {
-        "periodo": request.GET.get("periodo", "mes"),
+        "periodo": request.GET.get("periodo", "30"),
         "origen": origen_finanzas_desde_request(request, defecto="reales"),
         "desde": request.GET.get("desde", ""),
         "hasta": request.GET.get("hasta", ""),

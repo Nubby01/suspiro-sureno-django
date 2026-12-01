@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Prefetch, Sum
+from django.db.models import Count, Prefetch, Q, Sum
 from django.utils import timezone
 
 from apps.catalogo.consultas import formato_clp
@@ -31,19 +31,19 @@ def periodo_desde_parametro(valor, hoy=None, desde=None, hasta=None):
         if d > h:
             d, h = h, d
         return d, h, "rango"
-    valor = (valor or "mes").strip().lower()
+    valor = (valor or "30").strip().lower()
     if valor == "dia":
         return hoy, hoy, "dia"
     if valor in {"7", "semana"}:
         return hoy - timedelta(days=6), hoy, "semana"
     if valor == "90":
         return hoy - timedelta(days=89), hoy, "90"
-    if valor == "30":
-        return hoy - timedelta(days=29), hoy, "30"
+    if valor == "mes":
+        return hoy.replace(day=1), hoy, "mes"
     if valor == "anio":
         return hoy.replace(month=1, day=1), hoy, "anio"
-    # mes (default rápido)
-    return hoy.replace(day=1), hoy, "mes"
+    # 30 días (default rápido compartido con Inicio)
+    return hoy - timedelta(days=29), hoy, "30"
 
 
 def _parse_fecha(valor):
@@ -117,8 +117,10 @@ def _mermas_periodo(desde, hasta, origen):
     return _filtra_demo_mermas(qs, origen)
 
 
-def costo_unitario_insumo(insumo_id):
+def costo_unitario_insumo(insumo_id, *, cache=None):
     """Promedio ponderado CLP/unidad desde compras con precio. None si desconocido."""
+    if cache is not None and insumo_id in cache:
+        return cache[insumo_id]
     lotes = Abastecimiento.objects.filter(
         movimiento__insumo_id=insumo_id,
         es_compra=True,
@@ -130,21 +132,25 @@ def costo_unitario_insumo(insumo_id):
     for lote in lotes:
         total_monto += Decimal(lote.precio_compra)
         total_cantidad += Decimal(lote.cantidad_inicial)
-    if total_cantidad <= 0:
-        return None
-    return (total_monto / total_cantidad).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    unitario = None
+    if total_cantidad > 0:
+        unitario = (total_monto / total_cantidad).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if cache is not None:
+        cache[insumo_id] = unitario
+    return unitario
 
 
-def valorizar_cantidad(insumo_id, cantidad):
-    unitario = costo_unitario_insumo(insumo_id)
+def valorizar_cantidad(insumo_id, cantidad, *, cache=None):
+    unitario = costo_unitario_insumo(insumo_id, cache=cache)
     if unitario is None:
         return None
     return (unitario * Decimal(cantidad)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
-def valorizar_movimiento_salida(movimiento):
+def valorizar_movimiento_salida(movimiento, *, cache=None):
     """Valoriza un descuento (consumo/ajuste) vía FEFO o promedio. None si pendiente."""
-    salidas = list(movimiento.salidas_lote.select_related("abastecimiento"))
+    # Con Prefetch(select_related=abastecimiento) no dispara N+1.
+    salidas = list(movimiento.salidas_lote.all())
     if salidas:
         total = CERO
         completo = True
@@ -161,7 +167,7 @@ def valorizar_movimiento_salida(movimiento):
             # Parcial: aún reportamos pendiente para no inventar el resto.
             return None
     cantidad = abs(Decimal(movimiento.cantidad))
-    return valorizar_cantidad(movimiento.insumo_id, cantidad)
+    return valorizar_cantidad(movimiento.insumo_id, cantidad, cache=cache)
 
 
 def costos_produccion_periodo(desde, hasta, origen):
@@ -180,17 +186,20 @@ def costos_produccion_periodo(desde, hasta, origen):
     else:
         # presentacion: todos, sin mezclar insumos DEMO · en costos comerciales de pedidos reales
         pass
-    consumos = consumos.prefetch_related(
-        Prefetch(
-            "salidas_lote",
-            queryset=SalidaLote.objects.select_related("abastecimiento"),
+    consumos = list(
+        consumos.prefetch_related(
+            Prefetch(
+                "salidas_lote",
+                queryset=SalidaLote.objects.select_related("abastecimiento"),
+            )
         )
     )
     costo = CERO
     pendientes = 0
     por_pedido = {}
+    cache_costo = {}
     for mov in consumos:
-        valor = valorizar_movimiento_salida(mov)
+        valor = valorizar_movimiento_salida(mov, cache=cache_costo)
         clave = mov.pedido_id or 0
         bucket = por_pedido.setdefault(clave, {"costo": CERO, "pendiente": False})
         if valor is None:
@@ -202,7 +211,7 @@ def costos_produccion_periodo(desde, hasta, origen):
     return {
         "costo": costo,
         "pendiente": pendientes,
-        "cantidad_consumos": consumos.count(),
+        "cantidad_consumos": len(consumos),
         "cantidad_pendientes": pendientes,
         "por_pedido": por_pedido,
     }
@@ -253,50 +262,58 @@ def registrar_merma(*, insumo, cantidad, motivo, usuario, fecha=None, clave=None
     return merma
 
 
-def resumen_finanzas(*, periodo="mes", origen="reales", hoy=None, desde=None, hasta=None):
+def resumen_finanzas(*, periodo="30", origen="reales", hoy=None, desde=None, hasta=None, incluir_costos=True):
     desde, hasta, periodo_clave = periodo_desde_parametro(periodo, hoy=hoy, desde=desde, hasta=hasta)
     origen = origen_desde_parametro(origen)
 
     ventas = _ventas_periodo(desde, hasta, origen)
-    ingresos_ventas = ventas.aggregate(total=Sum("total"))["total"] or CERO
-    cantidad_ventas = ventas.count()
+    agg_ventas = ventas.aggregate(total=Sum("total"), cantidad=Count("pk"))
+    ingresos_ventas = agg_ventas["total"] or CERO
+    cantidad_ventas = agg_ventas["cantidad"] or 0
 
     movimientos_ingreso = _movimientos_periodo(desde, hasta, origen, MovimientoFinanciero.Tipo.INGRESO)
-    ingresos_manuales = movimientos_ingreso.aggregate(total=Sum("monto"))["total"] or CERO
-    ingresos_demo = movimientos_ingreso.filter(es_demostracion=True).aggregate(total=Sum("monto"))["total"] or CERO
+    agg_ing = movimientos_ingreso.aggregate(
+        total=Sum("monto"),
+        demo=Sum("monto", filter=Q(es_demostracion=True)),
+    )
+    ingresos_manuales = agg_ing["total"] or CERO
+    ingresos_demo = agg_ing["demo"] or CERO
 
     compras = _compras_periodo(desde, hasta, origen)
-    egresos_compras = Decimal(compras.aggregate(total=Sum("precio_compra"))["total"] or 0).quantize(Decimal("1"))
+    agg_compras = compras.aggregate(total=Sum("precio_compra"), cantidad=Count("pk"))
+    egresos_compras = Decimal(agg_compras["total"] or 0).quantize(Decimal("1"))
+    cantidad_compras = agg_compras["cantidad"] or 0
 
     movimientos_egreso = _movimientos_periodo(desde, hasta, origen, MovimientoFinanciero.Tipo.EGRESO)
-    # Compras registradas solo en finanzas (p. ej. presentación) + gastos operativos.
-    egresos_compras_manuales = (
-        movimientos_egreso.filter(categoria=MovimientoFinanciero.Categoria.INSUMOS).aggregate(total=Sum("monto"))[
-            "total"
-        ]
-        or CERO
+    # Canales independientes: Abastecimiento (inventario) y egresos INSUMOS (caja manual).
+    # No se deduplican: si se registra la misma compra en ambos, el resumen la sumará dos veces.
+    agg_egr = movimientos_egreso.aggregate(
+        insumos=Sum("monto", filter=Q(categoria=MovimientoFinanciero.Categoria.INSUMOS)),
+        operativos=Sum("monto", filter=~Q(categoria=MovimientoFinanciero.Categoria.INSUMOS)),
+        demo=Sum("monto", filter=Q(es_demostracion=True)),
     )
+    egresos_compras_manuales = agg_egr["insumos"] or CERO
     egresos_compras += Decimal(egresos_compras_manuales)
-    egresos_operativos = (
-        movimientos_egreso.exclude(categoria=MovimientoFinanciero.Categoria.INSUMOS).aggregate(total=Sum("monto"))[
-            "total"
-        ]
-        or CERO
-    )
-    egresos_demo = movimientos_egreso.filter(es_demostracion=True).aggregate(total=Sum("monto"))["total"] or CERO
+    egresos_operativos = agg_egr["operativos"] or CERO
+    egresos_demo = agg_egr["demo"] or CERO
 
     mermas = _mermas_periodo(desde, hasta, origen)
-    mermas_valorizadas = CERO
-    mermas_pendientes = 0
-    for merma in mermas:
-        if merma.monto_valorizado is None:
-            mermas_pendientes += 1
-        else:
-            mermas_valorizadas += Decimal(merma.monto_valorizado)
+    agg_mermas = mermas.aggregate(
+        valorizadas=Sum("monto_valorizado"),
+        cantidad=Count("pk"),
+        pendientes=Count("pk", filter=Q(monto_valorizado__isnull=True)),
+    )
+    mermas_valorizadas = Decimal(agg_mermas["valorizadas"] or 0)
+    mermas_pendientes = agg_mermas["pendientes"] or 0
+    mermas_count = agg_mermas["cantidad"] or 0
 
-    produccion = costos_produccion_periodo(desde, hasta, origen)
-    costos_produccion = produccion["costo"]
-    costos_pendientes = produccion["cantidad_pendientes"]
+    if incluir_costos:
+        produccion = costos_produccion_periodo(desde, hasta, origen)
+        costos_produccion = produccion["costo"]
+        costos_pendientes = produccion["cantidad_pendientes"]
+    else:
+        costos_produccion = CERO
+        costos_pendientes = 0
 
     total_ingresos = Decimal(ingresos_ventas) + Decimal(ingresos_manuales)
     # Flujo de caja: dinero que entra/sale (ventas + manuales − compras − egresos operativos).
@@ -332,10 +349,10 @@ def resumen_finanzas(*, periodo="mes", origen="reales", hoy=None, desde=None, ha
         "margen_bruto": margen_bruto,
         "mermas_valorizadas": mermas_valorizadas,
         "mermas_pendientes": mermas_pendientes,
-        "mermas_count": mermas.count(),
+        "mermas_count": mermas_count,
         "resultado_operativo": resultado_operativo,
         "ventas": cantidad_ventas,
-        "compras": compras.count(),
+        "compras": cantidad_compras,
         "demos": demos_mov + demos_merma,
         "ticket_promedio": ticket,
         "ingresos_texto": formato_clp(total_ingresos),
@@ -366,7 +383,10 @@ def evolucion_mensual(*, origen="reales", hoy=None, meses=6):
         fin = date(anio, mes, monthrange(anio, mes)[1])
         if fin > hoy:
             fin = hoy
-        resumen = resumen_finanzas(desde=inicio, hasta=fin, origen=origen, hoy=hoy)
+        # Solo caja: evita recalcular costos de producción 6 veces para el gráfico.
+        resumen = resumen_finanzas(
+            desde=inicio, hasta=fin, origen=origen, hoy=hoy, incluir_costos=False
+        )
         puntos.append(
             {
                 "clave": f"{anio}-{mes:02d}",
@@ -390,26 +410,30 @@ def evolucion_mensual(*, origen="reales", hoy=None, meses=6):
     return puntos
 
 
-def rentabilidad_pedidos(*, periodo="mes", origen="reales", hoy=None, desde=None, hasta=None, limite=50):
+def rentabilidad_pedidos(*, periodo="30", origen="reales", hoy=None, desde=None, hasta=None, limite=50):
     desde, hasta, periodo_clave = periodo_desde_parametro(periodo, hoy=hoy, desde=desde, hasta=hasta)
     origen = origen_desde_parametro(origen)
     produccion = costos_produccion_periodo(desde, hasta, origen)
-    filas = []
-    for venta in (
+    ventas = list(
         _ventas_periodo(desde, hasta, origen)
         .select_related("pedido")
         .order_by("-fecha", "-pk")[:limite]
-    ):
+    )
+    pedidos_sin_bucket = [v.pedido_id for v in ventas if v.pedido_id not in produccion["por_pedido"]]
+    consumos_existentes = set(
+        MovimientoInventario.objects.filter(
+            pedido_id__in=pedidos_sin_bucket,
+            tipo=MovimientoInventario.Tipo.CONSUMO,
+        ).values_list("pedido_id", flat=True)
+    ) if pedidos_sin_bucket else set()
+    filas = []
+    for venta in ventas:
         bucket = produccion["por_pedido"].get(venta.pedido_id, {"costo": CERO, "pendiente": False})
         costo = bucket["costo"]
         pendiente = bucket["pendiente"]
         # Si el pedido no tiene consumos en el período, marcar pendiente de costo.
         if venta.pedido_id not in produccion["por_pedido"]:
-            tiene_consumo = MovimientoInventario.objects.filter(
-                pedido_id=venta.pedido_id,
-                tipo=MovimientoInventario.Tipo.CONSUMO,
-            ).exists()
-            pendiente = not tiene_consumo or pendiente
+            pendiente = venta.pedido_id not in consumos_existentes or pendiente
         margen = Decimal(venta.total) - costo
         filas.append(
             {
@@ -429,7 +453,7 @@ def rentabilidad_pedidos(*, periodo="mes", origen="reales", hoy=None, desde=None
     return {"desde": desde, "hasta": hasta, "periodo": periodo_clave, "origen": origen, "filas": filas}
 
 
-def listar_ingresos(*, periodo="mes", origen="reales", hoy=None, desde=None, hasta=None):
+def listar_ingresos(*, periodo="30", origen="reales", hoy=None, desde=None, hasta=None):
     desde, hasta, periodo_clave = periodo_desde_parametro(periodo, hoy=hoy, desde=desde, hasta=hasta)
     origen = origen_desde_parametro(origen)
     filas = []
@@ -474,7 +498,7 @@ def listar_ingresos(*, periodo="mes", origen="reales", hoy=None, desde=None, has
     }
 
 
-def listar_egresos(*, periodo="mes", origen="reales", hoy=None, desde=None, hasta=None):
+def listar_egresos(*, periodo="30", origen="reales", hoy=None, desde=None, hasta=None):
     desde, hasta, periodo_clave = periodo_desde_parametro(periodo, hoy=hoy, desde=desde, hasta=hasta)
     origen = origen_desde_parametro(origen)
     filas = []
@@ -523,7 +547,7 @@ def listar_egresos(*, periodo="mes", origen="reales", hoy=None, desde=None, hast
     }
 
 
-def listar_mermas(*, periodo="mes", origen="reales", hoy=None, desde=None, hasta=None):
+def listar_mermas(*, periodo="30", origen="reales", hoy=None, desde=None, hasta=None):
     desde, hasta, periodo_clave = periodo_desde_parametro(periodo, hoy=hoy, desde=desde, hasta=hasta)
     origen = origen_desde_parametro(origen)
     filas = []

@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=pestanas-3">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=filtros-barra-2">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -74,7 +74,7 @@
       <label class="visually-hidden" for="id_q_inv">Buscar por nombre</label>
       <div class="inv-filtros__buscar">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="id_q_inv" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo...">
+        <input id="id_q_inv" type="search" name="q" value="{{ busqueda }}" maxlength="120" placeholder="Buscar insumo..." autocomplete="off">
       </div>
       <label class="visually-hidden" for="id_aviso">Aviso</label>
       <select id="id_aviso" name="aviso" class="inv-filtros__select">
@@ -83,12 +83,10 @@
         <option value="agotado" {% if aviso == "agotado" %}selected{% endif %}>Agotados</option>
         <option value="critico" {% if aviso == "critico" %}selected{% endif %}>Stock crítico</option>
       </select>
-      <div class="inv-filtros__acciones">
-        {% if hay_filtros %}
-          <a class="inv-filtros__limpiar" href="{% url 'inventario_gestion' %}">Limpiar</a>
-        {% endif %}
-        <button class="inv-filtros__aplicar" type="submit">Filtrar</button>
-      </div>
+      <button class="inv-filtros__aplicar" type="submit">Aplicar</button>
+      {% if hay_filtros %}
+        <a class="inv-filtros__limpiar" href="{% url 'inventario_gestion' %}">Restablecer</a>
+      {% endif %}
     </form>
 
     {% if insumos %}

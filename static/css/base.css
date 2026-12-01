@@ -416,8 +416,8 @@ h1, h2, h3, p {
   align-items: center;
   justify-content: center;
   min-height: 2.85rem;
-  padding: .7rem 1.2rem;
-  border-radius: .65rem;
+  padding: .7rem 1.35rem;
+  border-radius: 9999px;
   background: var(--terracota);
   color: #fff !important;
   font-weight: 700;
@@ -575,6 +575,13 @@ a.pie__dato:hover {
   color: #f3b38f;
 }
 
+.pie__legal-aviso {
+  max-width: 36rem;
+  font-size: .8rem !important;
+  line-height: 1.4;
+  color: rgba(247, 241, 232, .52) !important;
+}
+
 @media (min-width: 720px) {
   .pie__cta {
     flex-direction: row;
@@ -642,13 +649,45 @@ button:focus-visible {
   }
 
   .nav a.nav-entrar,
-  .nav a.nav-crear {
-    margin: 0.55rem 0 0;
-    border-top: 0;
+  .nav a.nav-crear,
+  .nav a.nav-entrar:hover,
+  .nav a.nav-entrar:active,
+  .nav a.nav-entrar[aria-current="page"],
+  .nav a.nav-crear:hover,
+  .nav a.nav-crear:active,
+  .nav a.nav-crear[aria-current="page"] {
+    justify-content: flex-start;
+    width: 100%;
+    margin: 0;
+    padding: 0.4rem 0;
+    border: 0;
+    border-top: 1px solid var(--beige-rose);
+    border-radius: 0;
+    background: transparent;
+    font-weight: 600;
   }
 
-  .nav a.nav-crear {
-    margin-bottom: 0.35rem;
+  .nav a.nav-entrar,
+  .nav a.nav-entrar:hover,
+  .nav a.nav-entrar:active {
+    color: var(--chocolate);
+  }
+
+  .nav a.nav-entrar[aria-current="page"],
+  .nav a.nav-entrar:hover {
+    color: var(--terracota);
+  }
+
+  .nav a.nav-crear,
+  .nav a.nav-crear:hover,
+  .nav a.nav-crear:active,
+  .nav a.nav-crear[aria-current="page"] {
+    color: var(--terracota);
+  }
+
+  .nav a.nav-crear:hover,
+  .nav a.nav-crear[aria-current="page"] {
+    color: #7d3610;
   }
 
   .nav-accion {
@@ -737,14 +776,22 @@ button:focus-visible {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 40;
+    z-index: 120;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .15rem;
     padding: .45rem .55rem calc(.45rem + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--beige-rose);
-    background: rgba(255, 253, 249, .96);
+    background: rgba(255, 253, 249, .98);
     backdrop-filter: blur(10px);
+  }
+
+  body:has(.panel) .panel {
+    padding-bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+  }
+  body:has(.panel) .panel-main {
+    padding-bottom: 1.25rem;
   }
 
   .nav-inferior__enlace {

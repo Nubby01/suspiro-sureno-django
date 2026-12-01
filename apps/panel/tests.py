@@ -79,7 +79,7 @@ class PanelAccesoTests(TestCase):
         html = gestion.content.decode()
         self.assertGreaterEqual(html.count("<form"), 2)  # escenario + cerrar sesión
         self.assertContains(gestion, "Cerrar sesión")
-        self.assertContains(gestion, "Histórico del panel")
+        self.assertContains(gestion, "Histórico")
 
     def test_superusuario_conserva_gestion_y_la_ayudante_no_ve_admin(self):
         self.client.force_login(self.duena)

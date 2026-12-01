@@ -6,7 +6,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/mi-cuenta.css' %}?v=cuenta-2">
+  <link rel="stylesheet" href="{% static 'css/mi-cuenta.css' %}?v=micuenta-salir-post-1">
 {% endblock %}
 
 {% block cuenta %}
@@ -217,15 +217,18 @@
     </section>
   {% endif %}
 
-  <a class="micuenta-salir" href="{% url 'salir' %}">
-    <span>
-      <strong>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2"/><path d="M15 12H3m0 0 3-3M3 12l3 3"/></svg>
-        Cerrar sesión
-      </strong>
-      <em>Salir de tu cuenta en este dispositivo.</em>
-    </span>
-    <span aria-hidden="true">›</span>
-  </a>
+  <form class="micuenta-salir" method="post" action="{% url 'salir' %}">
+    {% csrf_token %}
+    <button type="submit" class="micuenta-salir__boton">
+      <span>
+        <strong>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2"/><path d="M15 12H3m0 0 3-3M3 12l3 3"/></svg>
+          Cerrar sesión
+        </strong>
+        <em>Salir de tu cuenta en este dispositivo.</em>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
+  </form>
 </div>
 {% endblock %}

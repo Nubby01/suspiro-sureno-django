@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=prod-4">
+  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=ver-pedido-durazno-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -100,24 +100,51 @@
     <section class="prod-listado" aria-label="Listado de producción">
       {% for pedido in pedidos %}
         <article class="prod-card prod-card--lista">
-          <header class="prod-card__meta">
-            <strong>{{ pedido.codigo }}</strong>
-            <span>{{ pedido.creada|date:"j M · H:i" }}</span>
-          </header>
-          <div class="prod-card__cuerpo">
-            <div>
+          <div class="prod-card__fila">
+            <div class="prod-card__info">
+              <div class="prod-card__tope-movil">
+                <p class="prod-card__codigo">{{ pedido.codigo }}</p>
+                <span class="prod-card__estado prod-card__estado--{{ pedido.estado }} prod-card__estado--compacto">{% if pedido.estado == "recibido" %}Por preparar{% elif pedido.estado == "listo" %}Listo{% else %}{{ pedido.get_estado_display }}{% endif %}</span>
+              </div>
               {% if pedido.linea_principal %}
                 <h3>{{ pedido.linea_principal.nombre_producto }}</h3>
                 {% if pedido.linea_principal.detalle %}<p class="prod-card__detalle">{{ pedido.linea_principal.detalle }}</p>{% endif %}
+                {% if pedido.productos_extra %}<p class="prod-card__detalle">+{{ pedido.productos_extra }} producto{{ pedido.productos_extra|pluralize }} más</p>{% endif %}
+              {% else %}
+                <h3>Sin productos</h3>
               {% endif %}
-              <p class="prod-card__cliente">{{ pedido.nombre }}</p>
+              <p class="prod-card__cliente">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.4-3 3.7-4.5 6.5-4.5s5.1 1.5 6.5 4.5"/></svg>
+                <span>{{ pedido.nombre }}</span>
+              </p>
             </div>
-            <div class="prod-card__cant">
+            <p class="prod-card__fecha">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5V7M16 3.5V7M4 10h16"/></svg>
+              <span>
+                <strong>{{ pedido.creada|date:"j M" }}</strong>
+                <em>{{ pedido.creada|date:"H:i" }} h</em>
+              </span>
+            </p>
+            <div class="prod-card__cant" aria-label="Cantidad {{ pedido.unidades }}">
               <strong>{{ pedido.unidades }}</strong>
               <span>Cant.</span>
             </div>
           </div>
-          <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+          <div class="prod-card__pie">
+            <span class="prod-card__estado prod-card__estado--{{ pedido.estado }} prod-card__estado--pie">
+              {% if pedido.estado == "recibido" %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l2.5 1.5"/></svg>
+              {% elif pedido.estado == "en_preparacion" %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10h16v2H4z"/><path d="M6 10V8a6 6 0 0 1 12 0v2"/><path d="M5 12v7h14v-7"/></svg>
+              {% elif pedido.estado == "listo" %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg>
+              {% else %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+              {% endif %}
+              {% if pedido.estado == "recibido" %}Por preparar{% elif pedido.estado == "listo" %}Listo{% else %}{{ pedido.get_estado_display }}{% endif %}
+            </span>
+            <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+          </div>
         </article>
       {% empty %}
         <p class="prod-panel__vacio">No hay pedidos disponibles en este estado.</p>
@@ -129,24 +156,35 @@
     <section class="prod-listado prod-listado--movil" aria-label="Listado de producción">
       {% for pedido in pedidos %}
         <article class="prod-card prod-card--lista">
-          <header class="prod-card__meta">
-            <strong>{{ pedido.codigo }}</strong>
-            <span>{{ pedido.creada|date:"j M · H:i" }}</span>
-          </header>
-          <div class="prod-card__cuerpo">
-            <div>
+          <div class="prod-card__fila">
+            <div class="prod-card__info">
+              <div class="prod-card__tope-movil">
+                <p class="prod-card__codigo">{{ pedido.codigo }}</p>
+                <span class="prod-card__estado prod-card__estado--{{ pedido.estado }}">{% if pedido.estado == "recibido" %}Por preparar{% elif pedido.estado == "listo" %}Listo{% else %}{{ pedido.get_estado_display }}{% endif %}</span>
+              </div>
               {% if pedido.linea_principal %}
                 <h3>{{ pedido.linea_principal.nombre_producto }}</h3>
                 {% if pedido.linea_principal.detalle %}<p class="prod-card__detalle">{{ pedido.linea_principal.detalle }}</p>{% endif %}
+              {% else %}
+                <h3>Sin productos</h3>
               {% endif %}
-              <p class="prod-card__cliente">{{ pedido.nombre }}</p>
+              <p class="prod-card__cliente">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.4-3 3.7-4.5 6.5-4.5s5.1 1.5 6.5 4.5"/></svg>
+                <span>{{ pedido.nombre }}</span>
+              </p>
             </div>
-            <div class="prod-card__cant">
+            <div class="prod-card__cant" aria-label="Cantidad {{ pedido.unidades }}">
               <strong>{{ pedido.unidades }}</strong>
               <span>Cant.</span>
             </div>
           </div>
-          <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+          <p class="prod-card__fecha">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5V7M16 3.5V7M4 10h16"/></svg>
+            <span>{{ pedido.creada|date:"j \d\e M" }} · {{ pedido.creada|date:"H:i" }} h</span>
+          </p>
+          <div class="prod-card__pie">
+            <a class="prod-card__accion prod-card__accion--principal" href="{% url ruta_detalle pedido.codigo %}">Gestionar preparación</a>
+          </div>
         </article>
       {% empty %}
         <p class="prod-panel__vacio">No hay pedidos disponibles en este estado.</p>

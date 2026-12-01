@@ -43,9 +43,13 @@
       <button type="button" class="producto__detalle ui-boton" data-abrir-selector="sabores-{{ producto.id }}">Ver sabores</button>
       <dialog class="selector selector--sabores" id="sabores-{{ producto.id }}" aria-labelledby="sabores-titulo-{{ producto.id }}" aria-modal="true">
         <div class="selector__cuerpo">
+          <button type="button" class="selector__cerrar" data-cerrar-selector aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+          </button>
           <div class="selector__identidad">
             <h2 id="sabores-titulo-{{ producto.id }}">Sabores disponibles</h2>
-            <button type="button" class="selector__cerrar ui-boton ui-boton--contorno" data-cerrar-selector>Cerrar</button>
           </div>
           <ul class="sabores-modal">
             {% for sabor in producto.galeria %}

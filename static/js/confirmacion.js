@@ -48,7 +48,7 @@
       '</div>' +
       '<p id="confirmacion-panel-aviso" class="confirmacion-panel__aviso"></p>' +
       '<div class="confirmacion-panel__acciones">' +
-        '<button type="submit" value="cancelar" class="ui-boton ui-boton--contorno" data-confirm-volver>Cancelar</button>' +
+        '<button type="submit" value="cancelar" class="ui-boton ui-boton--aviso" data-confirm-volver>Cancelar</button>' +
         '<button type="submit" value="aceptar" class="ui-boton ui-boton--peligro" data-confirm-aceptar>Eliminar</button>' +
       '</div>' +
     '</form>';

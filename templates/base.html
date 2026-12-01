@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=sans-titulos-1">
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=limpieza-1">
-  {% block estilos_extra %}{% endblock %}
-  <link rel="stylesheet" href="{% static 'css/controles.css' %}?v=botones-iguales-1">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=textarea-area-1">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=pie-legal-aviso-1">
+{% block estilos_extra %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/controles.css' %}?v=dialog-lista-1">
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
@@ -23,9 +23,9 @@
   <script src="{% static 'js/nav.js' %}?v=b13-final"></script>
   <script src="{% static 'js/volver.js' %}"></script>
   <script src="{% static 'js/interfaz.js' %}?v=entrada-stock-1"></script>
-  <script src="{% static 'js/selectores.js' %}?v=b13-selectores-globales"></script>
+  <script src="{% static 'js/selectores.js' %}?v=dialog-lista-1"></script>
   <script src="{% static 'js/calendario.js' %}?v=calendario-movil-1"></script>
-  <script src="{% static 'js/confirmacion.js' %}?v=confirm-quitar-1"></script>
+  <script src="{% static 'js/confirmacion.js' %}?v=cancelar-pastel-1"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

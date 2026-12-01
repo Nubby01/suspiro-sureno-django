@@ -99,7 +99,7 @@
   gap: .4rem;
   padding: .85rem .55rem;
   border: 1px solid var(--mc-borde);
-  border-radius: .9rem;
+  border-radius: 9999px;
   background: #fffaf5;
   color: var(--mc-tinta);
   font-size: .84rem;
@@ -112,7 +112,7 @@
   place-items: center;
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: .65rem;
+  border-radius: 9999px;
   background: #ffe4d1;
   color: var(--mc-acento);
 }
@@ -171,7 +171,7 @@
   gap: .45rem;
   padding: .3rem;
   border: 1px solid var(--mc-borde);
-  border-radius: 1rem;
+  border-radius: 9999px;
   background: #f1e7da;
 }
 .micuenta-tabs__opcion {
@@ -181,7 +181,7 @@
   gap: .4rem;
   min-height: 2.65rem;
   padding: .45rem .75rem;
-  border-radius: .8rem;
+  border-radius: 9999px;
   color: var(--mc-suave);
   font-weight: 700;
   text-decoration: none;
@@ -217,9 +217,9 @@
   align-items: center;
   gap: .35rem;
   min-height: 2.35rem;
-  padding: .35rem .8rem;
+  padding: .35rem .95rem;
   border: 1.5px solid #d7ccc0;
-  border-radius: .8rem;
+  border-radius: 9999px;
   color: var(--mc-tinta);
   font-size: .88rem;
   font-weight: 700;
@@ -274,32 +274,53 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding: .45rem 1rem;
-  border: 1.5px solid #d7ccc0;
-  border-radius: .85rem;
-  color: var(--mc-tinta);
+  padding: .45rem 1.15rem;
+  border: 1px solid #e8b4aa;
+  border-radius: 9999px;
+  background: #fde8e4;
+  color: #9b2c2c;
   font-weight: 650;
   text-decoration: none;
+}
+.micuenta-form__cancelar:hover {
+  border-color: #d08a7e;
+  background: #f8d7d0;
+  color: #9b2c2c;
 }
 .micuenta-form .boton-cuenta {
   width: auto;
   min-width: 10rem;
   margin-top: 0;
-  border-radius: .85rem;
+  border-radius: 9999px;
 }
 
 .micuenta-salir {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.micuenta-salir__boton {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
+  width: 100%;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--mc-borde);
+  border: 1px solid #edd0cb;
   border-radius: 1.05rem;
-  background: #fff;
+  background: #fff8f6;
   color: inherit;
-  text-decoration: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   box-shadow: 0 4px 14px #49382f08;
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background .22s ease;
+}
+.micuenta-salir__boton:hover {
+  transform: translateY(-1px);
+  border-color: #e8b4aa;
+  background: #fdeceb;
+  box-shadow: 0 8px 18px rgba(73, 56, 47, .08);
 }
 .micuenta-salir strong {
   display: inline-flex;
@@ -313,6 +334,10 @@
   color: var(--mc-suave);
   font-style: normal;
   font-size: .84rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .micuenta-salir__boton { transition: none; }
+  .micuenta-salir__boton:hover { transform: none; }
 }
 
 @media (max-width: 767px) {

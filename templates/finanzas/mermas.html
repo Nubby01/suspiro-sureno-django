@@ -3,13 +3,13 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-periodo-tabs-movil-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+<div class="fin-panel fin-panel--mermas{% if es_presentacion %} fin-panel--presentacion{% endif %}">
   <header class="fin-panel__cabecera">
     <div>
       <p class="fin-panel__kicker">Administración / Finanzas</p>
@@ -17,7 +17,7 @@
       <p class="fin-panel__intro">Pérdidas de insumos con descuento de inventario y valorización cuando el costo es conocido.</p>
     </div>
     <div class="fin-panel__acciones">
-      <a class="ui-boton" href="{% url 'finanzas_merma_nueva' %}">Registrar merma</a>
+      <a class="ui-boton fin-boton-seccion" href="{% url 'finanzas_merma_nueva' %}">Registrar merma</a>
     </div>
   </header>
 
@@ -41,9 +41,9 @@
             <strong>{{ fila.insumo }}</strong>
             <span>{{ fila.motivo }}</span>
           </div>
-          <em>{{ fila.cantidad }} {{ fila.unidad }}</em>
-          <em class="{% if fila.pendiente %}is-pendiente{% endif %}">{{ fila.monto_texto }}</em>
-          <span>{% if fila.descuento_inventario %}Descontado{% else %}Sin descuento{% endif %}</span>
+          <em class="fin-dato fin-dato--cantidad">{{ fila.cantidad }} {{ fila.unidad }}</em>
+          <em class="fin-dato fin-dato--merma{% if fila.pendiente %} is-pendiente{% endif %}">{{ fila.monto_texto }}</em>
+          <span class="fin-dato {% if fila.descuento_inventario %}fin-dato--ok{% else %}fin-dato--neutro{% endif %}">{% if fila.descuento_inventario %}Descontado{% else %}Sin descuento{% endif %}</span>
         </div>
       {% endfor %}
     </div>

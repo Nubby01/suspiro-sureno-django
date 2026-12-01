@@ -3,8 +3,8 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=kpi-iconos-1">
-  <link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=consumos-2">
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=inv-forms-2">
+  <link rel="stylesheet" href="{% static 'css/reporte-consumos.css' %}?v=inv-forms-2">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -26,13 +26,45 @@
       <h2>Filtros de consulta</h2>
     </div>
     <form class="inv-consumos__form" method="get" novalidate data-fechas-grupo>
-      {% for campo in formulario %}
-        <label class="inv-consumos__campo {% if campo.name == 'insumo' or campo.name == 'pedido' %}inv-consumos__campo--ancho{% endif %}">
-          <span>{{ campo.label }}</span>
-          {{ campo|campo_ui }}
-          {% if campo.errors %}<em>{{ campo.errors|striptags }}</em>{% endif %}
+      <div class="inv-consumos__grupo inv-consumos__grupo--fechas">
+        <label class="inv-consumos__campo" for="{{ formulario.fecha_inicial.id_for_label }}">
+          <span>{{ formulario.fecha_inicial.label }}</span>
+          {{ formulario.fecha_inicial|campo_ui }}
+          {% if formulario.fecha_inicial.errors %}<em>{{ formulario.fecha_inicial.errors|striptags }}</em>{% endif %}
         </label>
-      {% endfor %}
+        <label class="inv-consumos__campo" for="{{ formulario.fecha_final.id_for_label }}">
+          <span>{{ formulario.fecha_final.label }}</span>
+          {{ formulario.fecha_final|campo_ui }}
+          {% if formulario.fecha_final.errors %}<em>{{ formulario.fecha_final.errors|striptags }}</em>{% endif %}
+        </label>
+      </div>
+
+      <div class="inv-consumos__grupo inv-consumos__grupo--selects">
+        <label class="inv-consumos__campo" for="{{ formulario.insumo.id_for_label }}">
+          <span>{{ formulario.insumo.label }}</span>
+          {{ formulario.insumo|campo_ui }}
+          {% if formulario.insumo.errors %}<em>{{ formulario.insumo.errors|striptags }}</em>{% endif %}
+        </label>
+        <label class="inv-consumos__campo" for="{{ formulario.pedido.id_for_label }}">
+          <span>{{ formulario.pedido.label }}</span>
+          {{ formulario.pedido|campo_ui }}
+          {% if formulario.pedido.errors %}<em>{{ formulario.pedido.errors|striptags }}</em>{% endif %}
+        </label>
+      </div>
+
+      <div class="inv-consumos__check">
+        <div>
+          <strong>{{ formulario.incluir_demo.label }}</strong>
+          <p>Incluye consumos de escenarios de presentación en la consulta.</p>
+          {% if formulario.incluir_demo.errors %}<em>{{ formulario.incluir_demo.errors|striptags }}</em>{% endif %}
+        </div>
+        <label class="inv-consumos__switch">
+          {{ formulario.incluir_demo }}
+          <span class="inv-consumos__switch-pista" aria-hidden="true"></span>
+          <span class="visually-hidden">{{ formulario.incluir_demo.label }}</span>
+        </label>
+      </div>
+
       <div class="inv-consumos__acciones">
         <button class="inv-acciones__primaria" type="submit">Consultar consumos</button>
         <a class="inv-acciones__secundaria" href="{% url 'inventario_consumos' %}">Limpiar filtros</a>

@@ -1,11 +1,32 @@
 {% extends "panel/indice.html" %}
-{% load interfaz %}
+{% load static interfaz %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/inventario-panel.css' %}?v=inv-forms-2">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-  <p class="interno__acciones entrada-stock__nav">
-    <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_gestion' %}">Volver al inventario</a>
-    <a class="ui-boton ui-boton--editar" href="{% url 'inventario_movimientos' %}">Ver movimientos</a>
-  </p>
+<div class="inv-panel inv-entrada">
+  <header class="inv-panel__cabecera">
+    <div>
+      <p class="inv-panel__migas">
+        <a href="{% url 'inventario_gestion' %}">Inventario</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'inventario_movimientos' %}">Movimientos</a>
+        <span aria-hidden="true">/</span>
+        <span>Entrada</span>
+      </p>
+      <h1>Registrar entrada</h1>
+      <p class="inv-panel__intro">Registra el ingreso de insumos a tu inventario.</p>
+    </div>
+    <div class="inv-acciones">
+      <a class="inv-acciones__secundaria" href="{% url 'inventario_movimientos' %}">Ver movimientos</a>
+      <a class="inv-acciones__secundaria" href="{% url 'inventario_gestion' %}">Volver</a>
+    </div>
+  </header>
 
   <form class="entrada-stock" method="post" novalidate data-secciones-manual data-entrada-stock>
     {% csrf_token %}
@@ -18,7 +39,7 @@
     <section class="entrada-stock__tarjeta">
       <header class="entrada-stock__cabecera">
         <span class="entrada-stock__icono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
         </span>
         <div>
           <h2>Información del ingreso</h2>
@@ -58,7 +79,7 @@
     <section class="entrada-stock__tarjeta">
       <header class="entrada-stock__cabecera">
         <span class="entrada-stock__icono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
         </span>
         <div>
           <h2>Información de compra</h2>
@@ -118,7 +139,7 @@
     <details class="entrada-stock__tarjeta entrada-stock__acordeon"{% if formulario.lote.value or formulario.caducidad.value or formulario.lote.errors or formulario.caducidad.errors %} open{% endif %}>
       <summary class="entrada-stock__cabecera">
         <span class="entrada-stock__icono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         </span>
         <div>
           <h2>Lote y caducidad</h2>
@@ -143,8 +164,17 @@
     </details>
 
     <section class="entrada-stock__tarjeta">
+      <header class="entrada-stock__cabecera">
+        <span class="entrada-stock__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>
+        </span>
+        <div>
+          <h2>Observaciones</h2>
+          <p>Notas opcionales del movimiento.</p>
+        </div>
+      </header>
       <div class="campo campo--ancho">
-        <label for="{{ formulario.observaciones.id_for_label }}">Observaciones (opcional)</label>
+        <label class="visually-hidden" for="{{ formulario.observaciones.id_for_label }}">Observaciones</label>
         {{ formulario.observaciones|campo_ui }}
         {% if formulario.observaciones.errors %}<ul class="errorlist" role="alert">{% for error in formulario.observaciones.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
       </div>
@@ -162,10 +192,11 @@
     </aside>
 
     <div class="entrada-stock__acciones">
-      <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_gestion' %}">Cancelar</a>
+      <a class="ui-boton ui-boton--aviso entrada-stock__cancelar" href="{% url 'inventario_gestion' %}">Cancelar</a>
       <button class="ui-boton ui-boton--guardar" type="submit">Registrar entrada</button>
     </div>
   </form>
+</div>
 {% endblock %}
 
 {% block scripts %}

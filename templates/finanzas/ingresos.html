@@ -3,21 +3,21 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-periodo-tabs-movil-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
 
 {% block panel_cuerpo %}
-<div class="fin-panel{% if es_presentacion %} fin-panel--presentacion{% endif %}">
+<div class="fin-panel fin-panel--ingresos{% if es_presentacion %} fin-panel--presentacion{% endif %}">
   <header class="fin-panel__cabecera">
     <div>
       <p class="fin-panel__kicker">Administración / Finanzas</p>
       <h1>Ingresos</h1>
-      <p class="fin-panel__intro">Ventas reconocidas y movimientos manuales del período. Total: {{ listado.total_texto }}.</p>
+      <p class="fin-panel__intro">Ventas reconocidas y movimientos manuales del período. Total: <em class="fin-dato fin-dato--ingreso">{{ listado.total_texto }}</em>.</p>
     </div>
     <div class="fin-panel__acciones">
-      <a class="ui-boton" href="{% url 'finanzas_nuevo' %}?tipo=ingreso">Nuevo ingreso</a>
+      <a class="ui-boton fin-boton-seccion" href="{% url 'finanzas_nuevo' %}?tipo=ingreso">Nuevo ingreso</a>
     </div>
   </header>
 
@@ -37,12 +37,12 @@
           <time datetime="{{ fila.fecha|date:'Y-m-d' }}">{{ fila.fecha|date:"j M Y" }}</time>
           <strong>{{ fila.concepto }}</strong>
           <span>{{ fila.detalle }}</span>
-          <em>{{ fila.monto_texto }}</em>
+          <em class="fin-dato fin-dato--ingreso">{{ fila.monto_texto }}</em>
           <span class="fin-tabla__acciones">
             {% if fila.enlace %}
-              <a class="ui-boton ui-boton--contorno fin-accion" href="{% url fila.enlace.0 fila.enlace.1.0 %}">Ver</a>
+              <a class="ui-boton fin-accion fin-accion--ver" href="{% url fila.enlace.0 fila.enlace.1.0 %}">Ver</a>
             {% elif fila.pk and not fila.es_demostracion %}
-              <a class="ui-boton ui-boton--editar fin-accion" href="{% url 'finanzas_editar' fila.pk %}">Editar</a>
+              <a class="ui-boton fin-accion fin-accion--editar" href="{% url 'finanzas_editar' fila.pk %}">Editar</a>
             {% else %}
               —
             {% endif %}

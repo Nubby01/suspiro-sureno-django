@@ -1,1 +1,102 @@
-{% extends "inventario/insumo_formulario.html" %}
+{% extends "panel/indice.html" %}
+{% load static %}
+
+{% block estilos_extra %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/producto-editar.css' %}?v=receta-campos-1">
+{% endblock %}
+
+{% block panel_intro %}{% endblock %}
+
+{% block panel_cuerpo %}
+<section class="producto-editar" aria-labelledby="titulo-nueva-receta">
+  <header class="producto-editar__cabecera">
+    <div class="producto-editar__titulos">
+      <p class="producto-editar__migas">
+        <a href="{% url 'inventario_gestion' %}">Inventario</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'inventario_recetas' %}">Recetas</a>
+        <span aria-hidden="true">/</span>
+        <span>Nueva</span>
+      </p>
+      <h1 id="titulo-nueva-receta">Nueva receta</h1>
+      <p class="producto-editar__intro">Define el producto, el rendimiento y el primer ingrediente de la composición.</p>
+    </div>
+    <div class="producto-editar__acciones">
+      <a class="ui-boton ui-boton--contorno" href="{% url 'inventario_recetas' %}">Volver al listado</a>
+    </div>
+  </header>
+
+  <article class="producto-editar__tarjeta">
+    <div class="producto-editar__tarjeta-cabecera">
+      <h2>Datos de la receta</h2>
+    </div>
+
+    <form method="post" class="producto-editar__form" novalidate>
+      {% csrf_token %}
+      {% if formulario.non_field_errors %}
+      <div class="producto-editar__alerta" role="alert">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div>{{ formulario.non_field_errors }}</div>
+      </div>
+      {% endif %}
+
+      <div class="producto-editar__campos producto-editar__campos--2 producto-editar__campos--alineados" data-receta-form>
+        <div class="campo campo--ancho">
+          <label for="{{ formulario.producto.id_for_label }}">{{ formulario.producto.label }}</label>
+          <div class="campo__control">{{ formulario.producto }}</div>
+          <div class="campo__meta">
+            {% if formulario.producto.errors %}<div class="errorlist">{{ formulario.producto.errors }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.variante.id_for_label }}">{{ formulario.variante.label }}</label>
+          <div class="campo__control">{{ formulario.variante }}</div>
+          <div class="campo__meta">
+            {% if formulario.variante.help_text %}<p class="ayuda">{{ formulario.variante.help_text }}</p>{% endif %}
+            {% if formulario.variante.errors %}<div class="errorlist">{{ formulario.variante.errors }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.rendimiento.id_for_label }}">{{ formulario.rendimiento.label }}</label>
+          <div class="campo__control">{{ formulario.rendimiento }}</div>
+          <div class="campo__meta">
+            {% if formulario.rendimiento.help_text %}<p class="ayuda">{{ formulario.rendimiento.help_text }}</p>{% endif %}
+            {% if formulario.rendimiento.errors %}<div class="errorlist">{{ formulario.rendimiento.errors }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.insumo.id_for_label }}">{{ formulario.insumo.label }}</label>
+          <div class="campo__control">{{ formulario.insumo }}</div>
+          <div class="campo__meta">
+            {% if formulario.insumo.errors %}<div class="errorlist">{{ formulario.insumo.errors }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.unidad.id_for_label }}">{{ formulario.unidad.label }}</label>
+          <div class="campo__control">{{ formulario.unidad }}</div>
+          <div class="campo__meta">{% if formulario.unidad.errors %}<div class="errorlist">{{ formulario.unidad.errors }}</div>{% endif %}</div>
+        </div>
+        <div class="campo">
+          <label for="{{ formulario.cantidad.id_for_label }}">{{ formulario.cantidad.label }}</label>
+          <div class="campo__control">{{ formulario.cantidad }}</div>
+          <div class="campo__meta">
+            {% if formulario.cantidad.help_text %}<p class="ayuda">{{ formulario.cantidad.help_text }}</p>{% endif %}
+            {% if formulario.cantidad.errors %}<div class="errorlist">{{ formulario.cantidad.errors }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="producto-editar__pie">
+        <button class="ui-boton ui-boton--principal" type="submit">Crear receta</button>
+        <a class="ui-boton ui-boton--aviso" href="{% url 'inventario_recetas' %}">Cancelar</a>
+      </div>
+    </form>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/receta-formulario.js' %}?v=select-simple-1" defer></script>
+{% endblock %}

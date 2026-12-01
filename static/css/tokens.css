@@ -18,4 +18,6 @@
   --fuente: "DM Sans", "Segoe UI", sans-serif;
   --fuente-display: var(--fuente);
   --radio: 15px;
+  --radio-control: 999px;
+  --radio-area: .9rem;
 }
