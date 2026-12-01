@@ -245,8 +245,15 @@ class Command(BaseCommand):
                 "registros marcados) o MODO_PRESENTACION=1. Abortado."
             )
 
-    @transaction.atomic
     def handle(self, *args, **opciones):
+        # En PostgreSQL/Neon se evita una sola transacción gigante (latencia/pooler).
+        # En SQLite se mantiene atomicidad local.
+        if connection.vendor == "sqlite":
+            with transaction.atomic():
+                return self._ejecutar_carga(opciones)
+        return self._ejecutar_carga(opciones)
+
+    def _ejecutar_carga(self, opciones):
         semilla = int(opciones.get("semilla") or SEMILLA_CANONICA)
         if not opciones["confirmar"]:
             self.stdout.write(self.style.WARNING("Simulación. Usa --confirmar para guardar."))
@@ -319,6 +326,8 @@ class Command(BaseCommand):
 
         # --- Cotizaciones (+ pedidos/ventas para el subconjunto) ---
         for i, fecha in enumerate(fechas_cot, start=1):
+            if i == 1 or i % 25 == 0 or i == len(fechas_cot):
+                self.stdout.write(f"Progreso cotizaciones/pedidos: {i}/{len(fechas_cot)}")
             es_pedido = i <= META["pedidos"]
             clave = f"presentacion-ped-{i:03d}" if es_pedido else f"presentacion-cot-{i:03d}"
             cliente = clientes[(i - 1) % len(clientes)]
