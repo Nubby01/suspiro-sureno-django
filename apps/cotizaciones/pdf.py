@@ -24,7 +24,7 @@ def _texto(valor):
     return escape(str(valor or "")).replace("\n", "<br/>")
 
 
-def construir_cotizacion(cotizacion):
+def construir_cotizacion(cotizacion, *, minimizar_contacto=False):
     salida = BytesIO()
     documento = SimpleDocTemplate(salida, pagesize=A4, rightMargin=42, leftMargin=42,
                                  topMargin=133, bottomMargin=62,
@@ -66,10 +66,12 @@ def construir_cotizacion(cotizacion):
         canvas.restoreState()
 
     fecha = timezone.localtime(cotizacion.creada).strftime("%d-%m-%Y %H:%M")
+    correo = cotizacion.correo_publico() if minimizar_contacto else cotizacion.correo
+    telefono = cotizacion.telefono_publico() if minimizar_contacto else cotizacion.telefono
     meta = Table([[par("PREPARADA PARA", "titulo"), par("DATOS DE LA COTIZACIÓN", "titulo")],
                   [par(cotizacion.nombre), par(f"Fecha: {fecha}")],
-                  [par(cotizacion.correo, "pequeno"), par(f"Estado: {cotizacion.get_estado_display()}", "pequeno")],
-                  [par(cotizacion.telefono, "pequeno"), par("Montos en pesos chilenos (CLP)", "pequeno")]], colWidths=[276,235])
+                  [par(correo, "pequeno"), par(f"Estado: {cotizacion.get_estado_display()}", "pequeno")],
+                  [par(telefono, "pequeno"), par("Montos en pesos chilenos (CLP)", "pequeno")]], colWidths=[276,235])
     meta.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("LEFTPADDING",(0,0),(-1,-1),0),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
     cuerpo = [meta, Spacer(1, 18), par("DETALLE DE PRODUCTOS", "titulo")]
     filas = [[par("Producto / presentación", "pequeno"),par("Cant.", "importe"),par("P. unitario", "importe"),par("Subtotal", "importe")]]

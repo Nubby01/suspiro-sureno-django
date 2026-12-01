@@ -195,11 +195,16 @@ class SolicitudView(View):
         )
 
 
+def _cotizacion_por_token(token):
+    cotizacion = Cotizacion.objects.filter(token=token).prefetch_related("lineas").first()
+    if cotizacion is None or not cotizacion.enlace_consulta_activo():
+        raise Http404("No encontramos esa cotización.")
+    return cotizacion
+
+
 class ConsultaCotizacionView(View):
     def get(self, request, token):
-        cotizacion = Cotizacion.objects.filter(token=token).prefetch_related("lineas").first()
-        if cotizacion is None:
-            raise Http404("No encontramos esa cotización.")
+        cotizacion = _cotizacion_por_token(token)
         return _privada(
             render(
                 request,
@@ -214,10 +219,8 @@ class ConsultaCotizacionView(View):
 
 class PdfCotizacionView(View):
     def get(self, request, token):
-        cotizacion = Cotizacion.objects.filter(token=token).prefetch_related("lineas").first()
-        if cotizacion is None:
-            raise Http404("No encontramos esa cotización.")
-        return _respuesta_pdf(cotizacion)
+        cotizacion = _cotizacion_por_token(token)
+        return _respuesta_pdf(cotizacion, minimizar_contacto=True)
 
 
 class MisCotizacionesView(LoginRequiredMixin, View):
@@ -233,8 +236,11 @@ def _panel(titulo, introduccion):
     return panel
 
 
-def _respuesta_pdf(cotizacion):
-    respuesta = HttpResponse(construir_cotizacion(cotizacion), content_type="application/pdf")
+def _respuesta_pdf(cotizacion, *, minimizar_contacto=False):
+    respuesta = HttpResponse(
+        construir_cotizacion(cotizacion, minimizar_contacto=minimizar_contacto),
+        content_type="application/pdf",
+    )
     respuesta["Content-Disposition"] = f'attachment; filename="cotizacion-{cotizacion.codigo}.pdf"'
     return _privada(respuesta)
 
@@ -376,6 +382,9 @@ class DetalleGestionView(RequiereRolMixin, View):
             elif accion == "convertir":
                 convertir(cotizacion=cotizacion, usuario=request.user)
                 messages.success(request, "La cotización quedó convertida en pedido.")
+            elif accion == "revocar_enlace":
+                cotizacion.revocar_enlace()
+                messages.success(request, "El enlace privado de consulta quedó revocado.")
             else:
                 messages.error(request, "No se reconoció la acción.")
         except ValidationError as exc:
@@ -414,6 +423,9 @@ class DetalleGestionView(RequiereRolMixin, View):
                 "consulta_url": request.build_absolute_uri(
                     reverse("cotizacion_consulta", args=[cotizacion.token])
                 ),
+                "enlace_activo": cotizacion.enlace_consulta_activo(),
+                "token_vence": cotizacion.token_vence,
+                "token_revocado": cotizacion.token_revocado,
             },
         ))
 

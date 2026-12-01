@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
@@ -132,9 +132,12 @@ class FinanzasTests(TestCase):
         self.assertNotContains(respuesta, "Entorno de presentación")
 
     def test_resumen_separa_demostracion(self):
-        reales = resumen_finanzas(origen="reales")
-        presentacion = resumen_finanzas(origen="presentacion")
-        demo = resumen_finanzas(origen="demo")
+        # Fecha fija: el ingreso demo está en hoy-3; con "mes" el día 1 quedaría fuera.
+        hoy = timezone.localdate()
+        ancla = hoy.replace(day=15) if hoy.day < 4 else hoy
+        reales = resumen_finanzas(origen="reales", hoy=ancla)
+        presentacion = resumen_finanzas(origen="presentacion", hoy=ancla)
+        demo = resumen_finanzas(origen="demo", hoy=ancla)
 
         self.assertEqual(reales["ingresos_ventas"], Decimal("10000"))
         self.assertEqual(reales["ingresos_demo"], Decimal("0"))
@@ -142,6 +145,78 @@ class FinanzasTests(TestCase):
         self.assertEqual(presentacion["total_ingresos"], Decimal("60000"))
         self.assertEqual(demo["total_ingresos"], Decimal("50000"))
         self.assertEqual(demo["ingresos_ventas"], Decimal("0"))
+
+    def test_resumen_demo_con_cambio_de_mes(self):
+        """En el día 1, el período mes no incluye un ingreso demo de hace 3 días."""
+        hoy = date(2026, 3, 1)
+        MovimientoFinanciero.objects.create(
+            tipo=MovimientoFinanciero.Tipo.INGRESO,
+            categoria=MovimientoFinanciero.Categoria.DEMOSTRACION,
+            concepto="Ingreso demo borde de mes",
+            monto=Decimal("44000"),
+            fecha=date(2026, 2, 26),
+            es_demostracion=True,
+            clave_demo="finanzas-test-demo-borde-mes",
+            creado_por=self.admin,
+        )
+        demo_mes = resumen_finanzas(origen="demo", periodo="mes", hoy=hoy)
+        demo_30 = resumen_finanzas(origen="demo", periodo="30", hoy=hoy)
+        self.assertEqual(demo_mes["total_ingresos"], Decimal("0"))
+        self.assertEqual(demo_30["total_ingresos"], Decimal("44000"))
+
+    def test_resumen_demo_con_cambio_de_anio(self):
+        """El 1 de enero, el período año no incluye un ingreso demo de finales del año anterior."""
+        hoy = date(2026, 1, 1)
+        MovimientoFinanciero.objects.create(
+            tipo=MovimientoFinanciero.Tipo.INGRESO,
+            categoria=MovimientoFinanciero.Categoria.DEMOSTRACION,
+            concepto="Ingreso demo borde de año",
+            monto=Decimal("33000"),
+            fecha=date(2025, 12, 29),
+            es_demostracion=True,
+            clave_demo="finanzas-test-demo-borde-anio",
+            creado_por=self.admin,
+        )
+        demo_anio = resumen_finanzas(origen="demo", periodo="anio", hoy=hoy)
+        demo_30 = resumen_finanzas(origen="demo", periodo="30", hoy=hoy)
+        self.assertEqual(demo_anio["total_ingresos"], Decimal("0"))
+        self.assertEqual(demo_30["total_ingresos"], Decimal("33000"))
+
+    def test_periodo_default_es_30_dias(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("finanzas_gestion"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.context["filtros"]["periodo"], "30")
+        resumen = respuesta.context["resumen"]
+        self.assertEqual(resumen["periodo"], "30")
+        self.assertEqual((resumen["hasta"] - resumen["desde"]).days, 29)
+
+    def test_formulario_egreso_advierte_insumos_y_abastecimiento(self):
+        self.client.force_login(self.admin)
+        pagina = self.client.get(reverse("finanzas_nuevo") + "?tipo=egreso")
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, "aviso-insumos-duplicados")
+        self.assertContains(
+            pagina,
+            "Si esta compra ya fue registrada en Abastecimiento, no es necesario ingresarla nuevamente como egreso.",
+        )
+
+    def test_compra_abastecimiento_e_insumos_manual_son_canales_independientes(self):
+        """Abastecimiento y egreso INSUMOS se suman: no hay deduplicación automática."""
+        hoy = timezone.localdate()
+        base = resumen_finanzas(origen="reales", periodo="30", hoy=hoy)
+        MovimientoFinanciero.objects.create(
+            tipo=MovimientoFinanciero.Tipo.EGRESO,
+            categoria=MovimientoFinanciero.Categoria.INSUMOS,
+            concepto="Compra manual de insumos (canal independiente)",
+            monto=Decimal("2500"),
+            fecha=hoy,
+            es_demostracion=False,
+            creado_por=self.admin,
+        )
+        despues = resumen_finanzas(origen="reales", periodo="30", hoy=hoy)
+        self.assertEqual(despues["egresos_compras"], base["egresos_compras"] + Decimal("2500"))
+        self.assertEqual(despues["total_egresos"], base["total_egresos"] + Decimal("2500"))
 
     def test_filtros_fecha_y_periodo_dia(self):
         hoy = timezone.localdate()

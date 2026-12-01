@@ -1,8 +1,10 @@
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from apps.catalogo.consultas import formato_clp
 
@@ -13,6 +15,14 @@ def codigo_publico(prefijo):
 
 def token_consulta():
     return secrets.token_urlsafe(32)
+
+
+def vencimiento_token_nuevo():
+    """Caducidad solo para cotizaciones nuevas. Las existentes quedan sin vencimiento."""
+    dias = int(getattr(settings, "COTIZACION_TOKEN_DIAS", 90) or 0)
+    if dias <= 0:
+        return None
+    return timezone.now() + timedelta(days=dias)
 
 
 class Cotizacion(models.Model):
@@ -27,6 +37,13 @@ class Cotizacion(models.Model):
     ABIERTAS = (Estado.SOLICITADA, Estado.EN_REVISION)
     codigo = models.CharField("código", max_length=20, unique=True, editable=False)
     token = models.CharField("enlace privado", max_length=64, unique=True, editable=False)
+    token_vence = models.DateTimeField(
+        "vencimiento del enlace",
+        null=True,
+        blank=True,
+        help_text="Vacío = sin caducidad (enlaces previos a esta política).",
+    )
+    token_revocado = models.DateTimeField("enlace revocado", null=True, blank=True)
     creada = models.DateTimeField("fecha de creación", auto_now_add=True)
     estado = models.CharField(
         "estado",
@@ -61,7 +78,36 @@ class Cotizacion(models.Model):
             self.codigo = self._identificador_libre(codigo_publico, "COT")
         if not self.token:
             self.token = self._identificador_libre(lambda _prefijo: token_consulta(), "")
+            if self.token_vence is None and self.token_revocado is None:
+                self.token_vence = vencimiento_token_nuevo()
         super().save(*args, **kwargs)
+
+    def enlace_consulta_activo(self):
+        if self.token_revocado is not None:
+            return False
+        if self.token_vence is not None and self.token_vence <= timezone.now():
+            return False
+        return True
+
+    def revocar_enlace(self):
+        if self.token_revocado is None:
+            self.token_revocado = timezone.now()
+            self.save(update_fields=["token_revocado"])
+
+    def correo_publico(self):
+        correo = (self.correo or "").strip()
+        if "@" not in correo:
+            return "••••"
+        local, _, dominio = correo.partition("@")
+        if not local:
+            return f"••••@{dominio}"
+        return f"{local[0]}•••@{dominio}"
+
+    def telefono_publico(self):
+        digitos = "".join(ch for ch in (self.telefono or "") if ch.isdigit())
+        if len(digitos) < 4:
+            return "••••"
+        return f"+{digitos[:-4]}••••{digitos[-2:]}" if digitos.startswith("56") else f"••••{digitos[-2:]}"
 
     def _identificador_libre(self, generador, prefijo):
         for _ in range(5):

@@ -3,7 +3,7 @@
 
 {% block estilos_extra %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-5">
+  <link rel="stylesheet" href="{% static 'css/finanzas-panel.css' %}?v=fin-aviso-insumos-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -48,6 +48,16 @@
           <span>{{ form.categoria.label }}</span>
           {{ form.categoria }}
           {% if form.categoria.errors %}<em>{{ form.categoria.errors|striptags }}</em>{% endif %}
+          <p
+            id="aviso-insumos-duplicados"
+            class="fin-aviso-insumos"
+            hidden
+            data-categoria-insumos="insumos"
+            role="status"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <span>Si esta compra ya fue registrada en Abastecimiento, no es necesario ingresarla nuevamente como egreso.</span>
+          </p>
         </label>
         <label class="fin-campo fin-campo--ancho">
           <span>{{ form.concepto.label }}</span>
@@ -73,9 +83,23 @@
     </section>
 
     <div class="fin-formulario__acciones">
-      <a class="ui-boton ui-boton--contorno" href="{% url 'finanzas_gestion' %}">Cancelar</a>
+      <a class="ui-boton ui-boton--aviso" href="{% url 'finanzas_gestion' %}">Cancelar</a>
       <button type="submit" class="ui-boton ui-boton--guardar">Guardar movimiento</button>
     </div>
   </form>
 </div>
+<script>
+(function () {
+  var aviso = document.getElementById("aviso-insumos-duplicados");
+  var campo = document.getElementById("id_categoria");
+  if (!aviso || !campo) return;
+  var clave = aviso.getAttribute("data-categoria-insumos") || "insumos";
+  function actualizar() {
+    var mostrar = campo.value === clave;
+    aviso.hidden = !mostrar;
+  }
+  campo.addEventListener("change", actualizar);
+  actualizar();
+})();
+</script>
 {% endblock %}

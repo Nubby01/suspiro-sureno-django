@@ -13,7 +13,8 @@
   <section class="cuenta-seccion" aria-labelledby="titulo-resumen-consulta">
     <h2 id="titulo-resumen-consulta">Resumen</h2>
     <p>Fecha {{ cotizacion.creada|date:"d-m-Y H:i" }}</p>
-    <p>{{ cotizacion.nombre }} · {{ cotizacion.correo }} · {{ cotizacion.telefono }}</p>
+    <p>{{ cotizacion.nombre }} · {{ cotizacion.correo_publico }} · {{ cotizacion.telefono_publico }}</p>
+    <p class="ayuda">El correo y el teléfono se muestran parcialmente por privacidad.</p>
     {% for linea in cotizacion.lineas.all %}
       <article class="linea-cotizacion linea-cotizacion--texto">
         <div>

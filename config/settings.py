@@ -211,3 +211,7 @@ SIMPLE_JWT = {
     "UPDATE_LAST_LOGIN": False,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# Caducidad de enlaces privados de cotización nuevas (días). 0 = sin caducidad.
+# Las cotizaciones ya existentes conservan token_vence nulo (sin invalidación masiva).
+COTIZACION_TOKEN_DIAS = int(os.environ.get("COTIZACION_TOKEN_DIAS", "90"))

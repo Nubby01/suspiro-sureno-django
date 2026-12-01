@@ -408,3 +408,57 @@ class CotizacionesPedidosTests(TestCase):
         grande.save(update_fields=["precio"])
         self.assertEqual(pedido.lineas.get().precio_acordado, Decimal("40000"))
         self.assertEqual(linea.precio_acordado, Decimal("40000"))
+
+    def test_consulta_publica_minimiza_contacto_y_respeta_enlace(self):
+        self._agregar()
+        self._enviar()
+        cotizacion = Cotizacion.objects.get()
+        self.assertIsNotNone(cotizacion.token_vence)
+        consulta = self.client.get(reverse("cotizacion_consulta", args=[cotizacion.token]))
+        self.assertEqual(consulta.status_code, 200)
+        self.assertContains(consulta, cotizacion.correo_publico())
+        self.assertNotContains(consulta, cotizacion.correo)
+        self.assertNotContains(consulta, cotizacion.telefono)
+        pdf = self.client.get(reverse("cotizacion_pdf", args=[cotizacion.token]))
+        self.assertNotIn(cotizacion.correo.encode(), pdf.content)
+        self.assertNotIn(cotizacion.telefono.encode(), pdf.content)
+
+        cotizacion.token_vence = None
+        cotizacion.save(update_fields=["token_vence"])
+        self.assertTrue(cotizacion.enlace_consulta_activo())
+        self.assertEqual(
+            self.client.get(reverse("cotizacion_consulta", args=[cotizacion.token])).status_code,
+            200,
+        )
+
+        self.client.force_login(self.administradora)
+        revocar = self.client.post(
+            reverse("cotizacion_gestion", args=[cotizacion.codigo]),
+            {"accion": "revocar_enlace"},
+        )
+        self.assertEqual(revocar.status_code, 302)
+        cotizacion.refresh_from_db()
+        self.assertIsNotNone(cotizacion.token_revocado)
+        self.assertEqual(
+            self.client.get(reverse("cotizacion_consulta", args=[cotizacion.token])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse("cotizacion_pdf", args=[cotizacion.token])).status_code,
+            404,
+        )
+
+    def test_enlace_vencido_no_abre_consulta(self):
+        from django.utils import timezone
+        from datetime import timedelta
+
+        self._agregar()
+        self._enviar(nombre="Vencida", correo="vencida@example.com", telefono="911112233")
+        cotizacion = Cotizacion.objects.get(correo="vencida@example.com")
+        cotizacion.token_vence = timezone.now() - timedelta(hours=1)
+        cotizacion.save(update_fields=["token_vence"])
+        self.assertFalse(cotizacion.enlace_consulta_activo())
+        self.assertEqual(
+            self.client.get(reverse("cotizacion_consulta", args=[cotizacion.token])).status_code,
+            404,
+        )
