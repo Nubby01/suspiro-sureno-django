@@ -9,7 +9,6 @@
 *.sqlite3-*
 *.sqlite
 *.db
-!db.sqlite3
 *.sql
 *.dump
 *.backup
@@ -68,3 +67,6 @@ service-account*.json
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+# Respaldos locales de ramas (no versionar)
+*.bundle
+eva4-*.bundle
