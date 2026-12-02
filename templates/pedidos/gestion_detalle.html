@@ -4,7 +4,7 @@
 {% block estilos_extra %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=textarea-area-1">
-  <link rel="stylesheet" href="{% static 'css/pedidos-panel.css' %}?v=filtros-barra-2">
+  <link rel="stylesheet" href="{% static 'css/pedidos-panel.css' %}?v=prep-lineas-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -107,6 +107,24 @@
         <strong>{{ pedido.total_texto }}</strong>
       </div>
     </div>
+    {% if lineas_preparacion %}
+      <div class="pedido-prep">
+        <h3 class="pedido-prep__titulo">Preparación e insumos</h3>
+        {% if consumo %}
+          <p class="pedido-prep__ok">Inventario descontado el {{ consumo.creada|date:"j M Y · H:i" }}.</p>
+        {% elif disponibilidad and not disponibilidad.ok %}
+          <p class="pedido-prep__alerta">No se puede pasar a En preparación todavía: {% if disponibilidad.mensaje %}{{ disponibilidad.mensaje }}{% else %}revisa las líneas.{% endif %}</p>
+        {% endif %}
+        <ul class="pedido-prep__lista">
+          {% for diag in lineas_preparacion %}
+            <li class="{% if diag.ok %}is-ok{% else %}is-malo{% endif %}">
+              <strong>{{ diag.nombre }}</strong>
+              <span>{{ diag.mensaje }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
   </section>
 
   <section class="ficha-card">

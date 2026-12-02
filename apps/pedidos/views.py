@@ -140,11 +140,24 @@ class DetallePedidoView(RequiereRolMixin, View):
         return redirect("pedido_gestion", codigo=pedido.codigo)
 
     def _render(self, request, pedido):
+        from apps.inventario.models import ConsumoPedido
+        from apps.inventario.servicios import (
+            diagnosticar_lineas_preparacion,
+            revisar_disponibilidad_preparacion,
+        )
+
         opciones = [
             (valor, etiqueta)
             for valor, etiqueta in Pedido.Estado.choices
             if valor in TRANSICIONES.get(pedido.estado, set())
         ]
+        consumo = ConsumoPedido.objects.filter(pedido=pedido).first()
+        disponibilidad = None
+        if pedido.estado == Pedido.Estado.RECIBIDO and not consumo:
+            disponibilidad = revisar_disponibilidad_preparacion(pedido=pedido)
+            lineas_preparacion = disponibilidad.get("lineas") or []
+        else:
+            lineas_preparacion = diagnosticar_lineas_preparacion(pedido=pedido)
         return render(
             request,
             "pedidos/gestion_detalle.html",
@@ -153,5 +166,8 @@ class DetallePedidoView(RequiereRolMixin, View):
                 "cuenta": request.user,
                 "pedido": pedido,
                 "opciones": opciones,
+                "consumo": consumo,
+                "disponibilidad": disponibilidad,
+                "lineas_preparacion": lineas_preparacion,
             },
         )

@@ -16,8 +16,10 @@ from apps.inventario.admin import InsumoAdmin
 from apps.inventario.models import ConsumoPedido, Insumo, MovimientoInventario
 from apps.inventario.servicios import (
     agregar_ingrediente,
+    diagnosticar_lineas_preparacion,
     guardar_insumo,
     registrar_movimiento,
+    revisar_disponibilidad_preparacion,
 )
 from apps.pedidos.models import LineaPedido, Pedido
 from apps.pedidos.servicios import cambiar_estado
@@ -424,3 +426,77 @@ class InventarioProduccionTests(TestCase):
         self.assertEqual(MovimientoInventario.objects.count(), 0)
         insumo.refresh_from_db()
         self.assertEqual(insumo.existencia, Decimal("0"))
+
+    def test_diagnostico_por_linea_en_produccion_y_gestion(self):
+        insumo = self._insumo()
+        self._entrada(insumo, "100", "entrada-diag")
+        self.insumo = insumo
+        self._receta()
+        ok = self._pedido(cantidad=1)
+        sin = crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre="Pie sin receta",
+            slug="pie-sin-receta-diag",
+            precio=None,
+        )
+        bloqueado = crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre="Alfajor brownie con relleno",
+            slug="alfajor-brownie-con-relleno",
+            precio=None,
+        )
+        mixto = self._pedido(cantidad=1, producto=sin)
+        LineaPedido.objects.create(
+            pedido=mixto,
+            variante=bloqueado.variantes.get(),
+            nombre_producto=bloqueado.nombre,
+            nombre_variante="",
+            detalle="",
+            cantidad=1,
+            precio_acordado=Decimal("1000"),
+        )
+        diag_ok = diagnosticar_lineas_preparacion(pedido=ok)
+        self.assertEqual(len(diag_ok), 1)
+        self.assertTrue(diag_ok[0]["ok"])
+        self.assertEqual(diag_ok[0]["codigo"], "ok")
+        vista = revisar_disponibilidad_preparacion(pedido=mixto)
+        self.assertFalse(vista["ok"])
+        self.assertEqual(len(vista["lineas"]), 2)
+        codigos = {fila["codigo"] for fila in vista["lineas"]}
+        self.assertIn("sin_receta", codigos)
+        self.assertIn("composicion_pendiente", codigos)
+        self.client.force_login(self.administradora)
+        produccion = self.client.get(reverse("produccion_gestion_detalle", args=[mixto.codigo]))
+        self.assertEqual(produccion.status_code, 200)
+        self.assertContains(produccion, "Falta la receta")
+        self.assertContains(produccion, "composición necesita definirse")
+        self.assertContains(produccion, "No se puede iniciar la preparación")
+        gestion = self.client.get(reverse("pedido_gestion", args=[mixto.codigo]))
+        self.assertEqual(gestion.status_code, 200)
+        self.assertContains(gestion, "Preparación e insumos")
+        self.assertContains(gestion, "Falta la receta")
+        cotizacion_avance = Cotizacion.objects.create(
+            nombre="Avance sin consumo",
+            correo="avance@example.com",
+            telefono="+56911112222",
+            estado=Cotizacion.Estado.CONVERTIDA,
+        )
+        avance = Pedido.objects.create(
+            cotizacion=cotizacion_avance,
+            nombre=cotizacion_avance.nombre,
+            correo=cotizacion_avance.correo,
+            telefono=cotizacion_avance.telefono,
+            estado=Pedido.Estado.EN_PREPARACION,
+            total=Decimal("1000"),
+        )
+        LineaPedido.objects.create(
+            pedido=avance,
+            variante=self.variante,
+            nombre_producto=self.producto.nombre,
+            nombre_variante="",
+            detalle="",
+            cantidad=1,
+            precio_acordado=Decimal("1000"),
+        )
+        aviso = self.client.get(reverse("produccion_gestion_detalle", args=[avance.codigo]))
+        self.assertContains(aviso, "Sin descuento de insumos")

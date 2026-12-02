@@ -26,6 +26,7 @@ from .formularios import AjusteForm, EntradaForm, InsumoForm, RecetaForm, Consum
 from .models import Abastecimiento, ConsumoPedido, Insumo, MovimientoInventario, Receta, RecetaIngrediente
 from .servicios import (
     agregar_ingrediente,
+    diagnosticar_lineas_preparacion,
     guardar_insumo,
     quitar_ingrediente,
     registrar_movimiento,
@@ -862,6 +863,12 @@ class _ProduccionDetalle(RequiereRolMixin, View):
         disponibilidad = None
         if pedido.estado == Pedido.Estado.RECIBIDO and not consumo:
             disponibilidad = revisar_disponibilidad_preparacion(pedido=pedido)
+            lineas_preparacion = disponibilidad.get("lineas") or []
+        else:
+            lineas_preparacion = diagnosticar_lineas_preparacion(pedido=pedido)
+        sin_consumo_avance = (
+            pedido.estado != Pedido.Estado.RECIBIDO and consumo is None
+        )
 
         return render(
             request,
@@ -875,6 +882,8 @@ class _ProduccionDetalle(RequiereRolMixin, View):
                 "siguiente": siguiente,
                 "pasos": pasos,
                 "disponibilidad": disponibilidad,
+                "lineas_preparacion": lineas_preparacion,
+                "sin_consumo_avance": sin_consumo_avance,
                 "ayudantes": Usuario.objects.filter(rol=Usuario.Rol.AYUDANTE, is_active=True).order_by("first_name", "username"),
                 "consumo": consumo,
                 "insumos_descontados": [

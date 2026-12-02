@@ -696,6 +696,39 @@
 }
 .prod-datos-fila span { color: var(--prod-suave); font-weight: 650; }
 
+.prod-lineas-estado {
+  margin: .35rem 0 0;
+  font-size: .82rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.prod-lineas-estado--ok { color: #2f5c2b; }
+.prod-lineas-estado--malo { color: #9b2c2c; }
+.prod-productos__item--bloqueo {
+  border-color: #f0c7c1;
+  background: #fff7f5;
+}
+.prod-diagnostico {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .45rem;
+}
+.prod-diagnostico li {
+  display: grid;
+  gap: .15rem;
+  padding: .65rem .75rem;
+  border-radius: .75rem;
+  background: #fff8f1;
+  border: 1px solid #ead9c8;
+  font-size: .88rem;
+}
+.prod-diagnostico li.is-ok { border-color: #c7dfb8; background: #f3f9ee; }
+.prod-diagnostico li.is-malo { border-color: #f0c7c1; background: #fff7f5; }
+.prod-diagnostico strong { color: var(--prod-tinta); }
+.prod-diagnostico span { color: var(--prod-suave); line-height: 1.35; }
+
 .prod-disponibilidad { overflow-x: auto; }
 .prod-stock { font-weight: 750; }
 .prod-stock--ok { color: #2f5c2b; }

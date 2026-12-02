@@ -329,33 +329,84 @@ def _receta_de_linea(linea):
     return _receta_segura(general)
 
 
+def diagnosticar_lineas_preparacion(*, pedido):
+    """Estado de receta por línea del pedido. No escribe inventario."""
+    resultado = []
+    for linea in pedido.lineas.select_related("variante__producto"):
+        producto = linea.variante.producto
+        fila = {
+            "nombre": linea.nombre_producto,
+            "variante": (linea.nombre_variante or "").strip(),
+            "detalle": (linea.detalle or "").strip(),
+            "cantidad": linea.cantidad,
+            "slug": producto.slug,
+            "ok": False,
+            "codigo": "bloqueado",
+            "mensaje": "",
+            "ingredientes": 0,
+        }
+        try:
+            receta = _receta_de_linea(linea)
+            _consumo_linea(linea, receta)
+        except ValidationError as exc:
+            mensaje = " ".join(exc.messages)
+            fila["mensaje"] = mensaje
+            if producto.slug == SLUG_ROLLITOS:
+                fila["codigo"] = "rollitos"
+            elif producto.slug in (SLUG_BROWNIE, SLUG_BERLINES):
+                fila["codigo"] = "composicion_pendiente"
+            elif mensaje.startswith("Falta la receta"):
+                fila["codigo"] = "sin_receta"
+            elif "inactivo" in mensaje.casefold():
+                fila["codigo"] = "insumo_inactivo"
+            else:
+                fila["codigo"] = "bloqueado"
+        else:
+            fila["ok"] = True
+            fila["codigo"] = "ok"
+            fila["mensaje"] = "Receta lista: al iniciar se descontarán los insumos."
+            fila["ingredientes"] = receta.ingredientes.count()
+        resultado.append(fila)
+    return resultado
+
+
 def revisar_disponibilidad_preparacion(*, pedido):
     """Vista previa de insumos para iniciar preparación. No escribe inventario."""
+    lineas_diag = diagnosticar_lineas_preparacion(pedido=pedido)
     if ConsumoPedido.objects.filter(pedido=pedido).exists():
-        return {"ok": True, "ya_consumio": True, "filas": [], "mensaje": None, "faltante": None}
-    lineas = list(pedido.lineas.select_related("variante__producto"))
-    if not lineas:
+        return {
+            "ok": True,
+            "ya_consumio": True,
+            "filas": [],
+            "mensaje": None,
+            "faltante": None,
+            "lineas": lineas_diag,
+        }
+    if not lineas_diag:
         return {
             "ok": False,
             "ya_consumio": False,
             "filas": [],
             "mensaje": "El pedido no tiene productos para preparar.",
             "faltante": None,
+            "lineas": [],
         }
-    total = {}
-    try:
-        for linea in lineas:
-            receta = _receta_de_linea(linea)
-            for insumo_id, cantidad in _consumo_linea(linea, receta).items():
-                total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
-    except ValidationError as exc:
+    bloqueadas = [fila for fila in lineas_diag if not fila["ok"]]
+    if bloqueadas:
         return {
             "ok": False,
             "ya_consumio": False,
             "filas": [],
-            "mensaje": " ".join(exc.messages),
+            "mensaje": bloqueadas[0]["mensaje"],
             "faltante": None,
+            "lineas": lineas_diag,
         }
+    total = {}
+    lineas = list(pedido.lineas.select_related("variante__producto"))
+    for linea in lineas:
+        receta = _receta_de_linea(linea)
+        for insumo_id, cantidad in _consumo_linea(linea, receta).items():
+            total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
     insumos = {
         insumo.pk: insumo
         for insumo in Insumo.objects.filter(pk__in=sorted(total)).order_by("nombre", "id")
@@ -390,6 +441,7 @@ def revisar_disponibilidad_preparacion(*, pedido):
         "filas": filas,
         "mensaje": mensaje,
         "faltante": faltante,
+        "lineas": lineas_diag,
     }
 
 

@@ -509,3 +509,46 @@
     background: #fff3e8;
   }
 }
+
+.pedido-prep {
+  margin-top: 1rem;
+  padding-top: .9rem;
+  border-top: 1px solid #efe6da;
+}
+.pedido-prep__titulo {
+  margin: 0 0 .55rem;
+  font-size: .95rem;
+  font-weight: 750;
+  color: #49382f;
+}
+.pedido-prep__alerta,
+.pedido-prep__ok {
+  margin: 0 0 .65rem;
+  padding: .7rem .8rem;
+  border-radius: .75rem;
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pedido-prep__alerta { background: #fff3cd; color: #8a6a12; }
+.pedido-prep__ok { background: #e2f0d9; color: #2f5c2b; }
+.pedido-prep__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+}
+.pedido-prep__lista li {
+  display: grid;
+  gap: .12rem;
+  padding: .6rem .7rem;
+  border-radius: .7rem;
+  border: 1px solid #ead9c8;
+  background: #fff8f1;
+  font-size: .86rem;
+}
+.pedido-prep__lista li.is-ok { border-color: #c7dfb8; background: #f3f9ee; }
+.pedido-prep__lista li.is-malo { border-color: #f0c7c1; background: #fff7f5; }
+.pedido-prep__lista strong { color: #49382f; }
+.pedido-prep__lista span { color: #786451; line-height: 1.35; }

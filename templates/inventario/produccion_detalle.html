@@ -4,7 +4,7 @@
 {% block estilos_extra %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/ficha-detalle.css' %}?v=textarea-area-1">
-  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=ver-pedido-durazno-1">
+  <link rel="stylesheet" href="{% static 'css/produccion-panel.css' %}?v=prep-lineas-1">
 {% endblock %}
 
 {% block panel_intro %}{% endblock %}
@@ -60,16 +60,17 @@
       <section class="ficha-card">
         {% include "panel/_ficha_card_titulo.html" with icono="caja" titulo="Productos a preparar" %}
         <ul class="prod-productos">
-          {% for linea in pedido.lineas.all %}
-            <li class="prod-productos__item">
+          {% for diag in lineas_preparacion %}
+            <li class="prod-productos__item{% if not diag.ok %} prod-productos__item--bloqueo{% endif %}">
               <span class="prod-productos__icono" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
               </span>
               <div>
-                <strong>{{ linea.nombre_producto }}</strong>
-                <span>{% if linea.detalle %}{{ linea.detalle }}{% elif linea.nombre_variante %}{{ linea.nombre_variante }}{% else %}Presentación principal{% endif %}</span>
+                <strong>{{ diag.nombre }}</strong>
+                <span>{% if diag.detalle %}{{ diag.detalle }}{% elif diag.variante %}{{ diag.variante }}{% else %}Presentación principal{% endif %}</span>
+                <p class="prod-lineas-estado{% if diag.ok %} prod-lineas-estado--ok{% else %} prod-lineas-estado--malo{% endif %}">{{ diag.mensaje }}</p>
               </div>
-              <em>{{ linea.cantidad }} unidad{{ linea.cantidad|pluralize:"es" }}</em>
+              <em>{{ diag.cantidad }} unidad{{ diag.cantidad|pluralize:"es" }}</em>
             </li>
           {% empty %}
             <li class="prod-productos__vacio">No hay productos en este pedido.</li>
@@ -77,41 +78,61 @@
         </ul>
       </section>
 
-      {% if disponibilidad and disponibilidad.filas and not consumo %}
+      {% if disponibilidad and not consumo %}
         <section class="ficha-card">
           {% include "panel/_ficha_card_titulo.html" with icono="portapapeles" titulo="Disponibilidad de insumos" %}
-          <div class="prod-disponibilidad">
-            <table class="ficha-tabla">
-              <thead>
-                <tr>
-                  <th>Insumo</th>
-                  <th>Necesario</th>
-                  <th>Disponible</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for fila in disponibilidad.filas %}
+          {% if disponibilidad.filas %}
+            <div class="prod-disponibilidad">
+              <table class="ficha-tabla">
+                <thead>
                   <tr>
-                    <td data-etiqueta="Insumo">{{ fila.nombre }}</td>
-                    <td data-etiqueta="Necesario">{{ fila.necesario_texto }}</td>
-                    <td data-etiqueta="Disponible">{{ fila.disponible_texto }}</td>
-                    <td data-etiqueta="Estado">
-                      <span class="prod-stock{% if fila.suficiente %} prod-stock--ok{% else %} prod-stock--malo{% endif %}">{{ fila.estado }}</span>
-                    </td>
+                    <th>Insumo</th>
+                    <th>Necesario</th>
+                    <th>Disponible</th>
+                    <th>Estado</th>
                   </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-          {% if not disponibilidad.ok and disponibilidad.mensaje %}
+                </thead>
+                <tbody>
+                  {% for fila in disponibilidad.filas %}
+                    <tr>
+                      <td data-etiqueta="Insumo">{{ fila.nombre }}</td>
+                      <td data-etiqueta="Necesario">{{ fila.necesario_texto }}</td>
+                      <td data-etiqueta="Disponible">{{ fila.disponible_texto }}</td>
+                      <td data-etiqueta="Estado">
+                        <span class="prod-stock{% if fila.suficiente %} prod-stock--ok{% else %} prod-stock--malo{% endif %}">{{ fila.estado }}</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if not disponibilidad.ok and disponibilidad.mensaje %}
+              <p class="prod-alerta">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+                <span>
+                  <strong>Existencias insuficientes</strong>
+                  {{ disponibilidad.mensaje }}
+                </span>
+              </p>
+            {% endif %}
+          {% elif disponibilidad.mensaje %}
             <p class="prod-alerta">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
               <span>
-                <strong>Existencias insuficientes</strong>
+                <strong>No se puede iniciar la preparación</strong>
                 {{ disponibilidad.mensaje }}
               </span>
             </p>
+            {% if lineas_preparacion %}
+              <ul class="prod-diagnostico">
+                {% for diag in lineas_preparacion %}
+                  <li class="{% if diag.ok %}is-ok{% else %}is-malo{% endif %}">
+                    <strong>{{ diag.nombre }}</strong>
+                    <span>{{ diag.mensaje }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
           {% endif %}
         </section>
       {% endif %}
@@ -178,14 +199,28 @@
         {% if consumo %}
           <p class="prod-aviso prod-aviso--ok">Inventario descontado el {{ consumo.creada|date:"j M Y · H:i" }}.</p>
           <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>Realizado</strong></div>
-        {% elif disponibilidad and disponibilidad.mensaje and not disponibilidad.filas %}
-          <p class="prod-aviso prod-aviso--alerta">Validación pendiente</p>
-          <p class="ficha-card__nota">{{ disponibilidad.mensaje }}</p>
+        {% elif sin_consumo_avance %}
+          <p class="prod-aviso prod-aviso--alerta">Sin descuento de insumos</p>
+          <p class="ficha-card__nota">Este pedido avanzó de estado sin registrar consumo de inventario. Revisa las líneas abajo: suele deberse a un avance de prueba o a un bloqueo de receta en el momento del cambio.</p>
+          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>No realizado</strong></div>
+        {% elif disponibilidad and not disponibilidad.ok %}
+          <p class="prod-aviso prod-aviso--alerta">No listo para descontar</p>
+          <p class="ficha-card__nota">{% if disponibilidad.mensaje %}{{ disponibilidad.mensaje }}{% else %}Hay productos sin receta usable o con existencias insuficientes.{% endif %}</p>
           <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>No realizado</strong></div>
         {% else %}
-          <p class="prod-aviso prod-aviso--alerta">Validación pendiente</p>
-          <p class="ficha-card__nota">Se comprobarán las recetas y las existencias al iniciar la preparación.</p>
-          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>No realizado</strong></div>
+          <p class="prod-aviso prod-aviso--ok">Recetas listas</p>
+          <p class="ficha-card__nota">Al iniciar la preparación se descontarán los insumos si hay existencia suficiente.</p>
+          <div class="prod-datos-fila"><span>Descuento de inventario</span><strong>Pendiente al iniciar</strong></div>
+        {% endif %}
+        {% if lineas_preparacion and not consumo %}
+          <ul class="prod-diagnostico">
+            {% for diag in lineas_preparacion %}
+              <li class="{% if diag.ok %}is-ok{% else %}is-malo{% endif %}">
+                <strong>{{ diag.nombre }}</strong>
+                <span>{{ diag.mensaje }}</span>
+              </li>
+            {% endfor %}
+          </ul>
         {% endif %}
         <a class="prod-detalle__enlace" href="{% url 'inventario_recetas' %}">Revisar recetas <span aria-hidden="true">↗</span></a>
       </section>
