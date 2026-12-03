@@ -20,7 +20,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import F
 
-from apps.catalogo.rollitos import SLUG as SLUG_ROLLITOS
+from apps.catalogo.models import Producto
+from apps.catalogo.rollitos import SABORES, SLUG as SLUG_ROLLITOS
 from apps.catalogo.brownie import SLUG as SLUG_BROWNIE
 from apps.catalogo.berlines import SLUG as SLUG_BERLINES
 
@@ -36,8 +37,9 @@ MENSAJE_SIN_RECETA = (
     "y el pedido sigue pendiente de preparación."
 )
 MENSAJE_ROLLITOS = (
-    "Rollitos de sabores no tiene un consumo determinado. "
-    "El pedido sigue pendiente de resolución y no se descontaron ingredientes."
+    "Rollitos de sabores necesita sabores válidos con receta (4 unidades "
+    "si hay un sabor; 2 y 2 si hay dos). El pedido sigue pendiente y no se "
+    "descontaron ingredientes."
 )
 MENSAJE_COMPOSICION_PENDIENTE = (
     "{nombre} tiene rellenos seleccionables cuya composición necesita definirse "
@@ -270,21 +272,25 @@ def quitar_ingrediente(*, ingrediente_id):
         receta.delete()
 
 
-def _consumo_linea(linea, receta):
+def _consumo_unidades(unidades, receta, *, nombre_producto):
     requerimientos = {}
     ingredientes = list(receta.ingredientes.select_related("insumo"))
     if not ingredientes:
-        raise ValidationError(MENSAJE_SIN_RECETA.format(nombre=linea.nombre_producto))
+        raise ValidationError(MENSAJE_SIN_RECETA.format(nombre=nombre_producto))
     for ingrediente in ingredientes:
         if not ingrediente.insumo.activo:
             raise ValidationError(f"{ingrediente.insumo.nombre} está inactivo. No se descontó inventario.")
         if ingrediente.insumo.unidad is None:
             raise ValidationError(MENSAJE_UNIDAD)
-        consumo = (Decimal(linea.cantidad) * ingrediente.cantidad) / receta.rendimiento
+        consumo = (Decimal(unidades) * ingrediente.cantidad) / receta.rendimiento
         if consumo != consumo.quantize(PRECISA):
             raise ValidationError(MENSAJE_PRECISION.format(nombre=ingrediente.insumo.nombre))
         requerimientos[ingrediente.insumo_id] = requerimientos.get(ingrediente.insumo_id, Decimal("0")) + consumo
     return requerimientos
+
+
+def _consumo_linea(linea, receta):
+    return _consumo_unidades(linea.cantidad, receta, nombre_producto=linea.nombre_producto)
 
 
 def pedido_es_demostracion(pedido):
@@ -303,14 +309,32 @@ def _recetas_de_linea(linea):
     return consulta.exclude(alcance__startswith="ejemplo:")
 
 
+def _receta_de_producto(producto, *, consulta, nombre_error):
+    general = (
+        consulta.filter(producto=producto, variante__isnull=True)
+        .prefetch_related("ingredientes__insumo")
+        .first()
+    )
+    if general is not None:
+        return _receta_segura(general)
+    alguna = (
+        consulta.filter(producto=producto)
+        .prefetch_related("ingredientes__insumo")
+        .first()
+    )
+    if alguna is None:
+        raise ValidationError(MENSAJE_SIN_RECETA.format(nombre=nombre_error))
+    return _receta_segura(alguna)
+
+
 def _receta_de_linea(linea):
     producto = linea.variante.producto
-    if producto.slug == SLUG_ROLLITOS:
-        raise ValidationError(MENSAJE_ROLLITOS)
-    # Bloqueo temporal por identidad del producto, igual que Rollitos: no depende
-    # del ID de la base, de que exista receta o de si es comercial o DEMO.
+    # Bloqueo temporal por identidad del producto: no depende del ID de la base
+    # ni de que exista receta o de si es comercial o DEMO.
     if producto.slug in (SLUG_BROWNIE, SLUG_BERLINES):
         raise ValidationError(MENSAJE_COMPOSICION_PENDIENTE.format(nombre=producto.nombre))
+    if producto.slug == SLUG_ROLLITOS:
+        raise ValidationError(MENSAJE_CAJA)
     consulta = _recetas_de_linea(linea)
     especifica = (
         consulta.filter(variante=linea.variante)
@@ -319,14 +343,75 @@ def _receta_de_linea(linea):
     )
     if especifica is not None:
         return _receta_segura(especifica)
-    general = (
-        consulta.filter(producto=producto, variante__isnull=True)
-        .prefetch_related("ingredientes__insumo")
-        .first()
+    return _receta_de_producto(
+        producto,
+        consulta=consulta,
+        nombre_error=linea.nombre_producto,
     )
-    if general is None:
-        raise ValidationError(MENSAJE_SIN_RECETA.format(nombre=linea.nombre_producto))
-    return _receta_segura(general)
+
+
+def _sabores_desde_detalle(detalle):
+    texto = (detalle or "").strip()
+    if not texto:
+        raise ValidationError(MENSAJE_ROLLITOS)
+    if " y " in texto:
+        nombres = [parte.strip() for parte in texto.split(" y ", 1)]
+    else:
+        nombres = [texto]
+    if not 1 <= len(nombres) <= 2 or any(not nombre for nombre in nombres):
+        raise ValidationError(MENSAJE_ROLLITOS)
+    if len(nombres) == 2 and nombres[0] == nombres[1]:
+        raise ValidationError(MENSAJE_ROLLITOS)
+    publicados = {
+        producto.nombre: producto
+        for producto in Producto.objects.filter(slug__in=SABORES, activo=True)
+    }
+    elegidos = []
+    for nombre in nombres:
+        producto = publicados.get(nombre)
+        if producto is None:
+            raise ValidationError(MENSAJE_ROLLITOS)
+        elegidos.append(producto)
+    return elegidos
+
+
+def _requerimientos_rollitos(linea):
+    """Caja de 4: un sabor → 4 u; dos sabores → 2 + 2; por cada caja de la línea."""
+    sabores = _sabores_desde_detalle(linea.detalle)
+    cajas = Decimal(linea.cantidad)
+    if len(sabores) == 1:
+        unidades = {sabores[0].pk: cajas * Decimal("4")}
+    else:
+        unidades = {
+            sabores[0].pk: cajas * Decimal("2"),
+            sabores[1].pk: cajas * Decimal("2"),
+        }
+    consulta = _recetas_de_linea(linea)
+    total = {}
+    ingredientes = 0
+    for producto in sabores:
+        receta = _receta_de_producto(
+            producto,
+            consulta=consulta,
+            nombre_error=producto.nombre,
+        )
+        ingredientes += receta.ingredientes.count()
+        for insumo_id, cantidad in _consumo_unidades(
+            unidades[producto.pk],
+            receta,
+            nombre_producto=producto.nombre,
+        ).items():
+            total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
+    return total, ingredientes
+
+
+def _requerimientos_de_linea(linea):
+    producto = linea.variante.producto
+    if producto.slug == SLUG_ROLLITOS:
+        requerimientos, _ingredientes = _requerimientos_rollitos(linea)
+        return requerimientos
+    receta = _receta_de_linea(linea)
+    return _consumo_linea(linea, receta)
 
 
 def diagnosticar_lineas_preparacion(*, pedido):
@@ -346,13 +431,17 @@ def diagnosticar_lineas_preparacion(*, pedido):
             "ingredientes": 0,
         }
         try:
-            receta = _receta_de_linea(linea)
-            _consumo_linea(linea, receta)
+            if producto.slug == SLUG_ROLLITOS:
+                _requerimientos, ingredientes = _requerimientos_rollitos(linea)
+            else:
+                receta = _receta_de_linea(linea)
+                _requerimientos = _consumo_linea(linea, receta)
+                ingredientes = receta.ingredientes.count()
         except ValidationError as exc:
             mensaje = " ".join(exc.messages)
             fila["mensaje"] = mensaje
             if producto.slug == SLUG_ROLLITOS:
-                fila["codigo"] = "rollitos"
+                fila["codigo"] = "rollitos" if not mensaje.startswith("Falta la receta") else "sin_receta"
             elif producto.slug in (SLUG_BROWNIE, SLUG_BERLINES):
                 fila["codigo"] = "composicion_pendiente"
             elif mensaje.startswith("Falta la receta"):
@@ -365,7 +454,7 @@ def diagnosticar_lineas_preparacion(*, pedido):
             fila["ok"] = True
             fila["codigo"] = "ok"
             fila["mensaje"] = "Receta lista: al iniciar se descontarán los insumos."
-            fila["ingredientes"] = receta.ingredientes.count()
+            fila["ingredientes"] = ingredientes
         resultado.append(fila)
     return resultado
 
@@ -404,8 +493,7 @@ def revisar_disponibilidad_preparacion(*, pedido):
     total = {}
     lineas = list(pedido.lineas.select_related("variante__producto"))
     for linea in lineas:
-        receta = _receta_de_linea(linea)
-        for insumo_id, cantidad in _consumo_linea(linea, receta).items():
+        for insumo_id, cantidad in _requerimientos_de_linea(linea).items():
             total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
     insumos = {
         insumo.pk: insumo
@@ -455,8 +543,7 @@ def consumir_para_preparacion(*, pedido, usuario):
         raise ValidationError("El pedido no tiene productos para preparar.")
     total = {}
     for linea in lineas:
-        receta = _receta_de_linea(linea)
-        for insumo_id, cantidad in _consumo_linea(linea, receta).items():
+        for insumo_id, cantidad in _requerimientos_de_linea(linea).items():
             total[insumo_id] = total.get(insumo_id, Decimal("0")) + cantidad
     insumos = {
         insumo.pk: insumo

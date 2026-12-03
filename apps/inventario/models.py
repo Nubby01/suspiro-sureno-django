@@ -9,8 +9,9 @@ Reglas provisionales, pendientes de validación comercial:
   y solo si cada línea tiene una receta completa y hay existencia suficiente.
 - Si falta stock, no se descuenta y la existencia no queda negativa.
 - Si falta una receta, no se estiman ingredientes.
-- Rollitos de sabores no usa una receta única: si el consumo no se puede
-  calcular con las selecciones guardadas, el pedido sigue pendiente.
+- Rollitos de sabores no usa una receta única: el consumo se calcula con las
+  recetas de los sabores del detalle (4 u si hay uno; 2 + 2 si hay dos). Si
+  faltan sabores o recetas, el pedido sigue pendiente.
 - Cancelar después de iniciar la preparación no devuelve ingredientes.
   La devolución queda para un ajuste manual, con motivo y responsable.
 """

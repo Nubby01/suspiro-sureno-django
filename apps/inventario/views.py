@@ -38,9 +38,10 @@ TEXTO_PRODUCCION = "Organiza y supervisa el trabajo del taller."
 REGLA_PROVISIONAL = (
     "Descuento de insumos: ni la cotización ni la creación del pedido "
     "descuentan existencias. El descuento ocurre una sola vez al pasar a En preparación, "
-    "solo si cada producto tiene receta completa y hay existencia suficiente. Si falta la "
-    "receta, o si se trata de Rollitos de sabores, el pedido sigue pendiente y no se estiman "
-    "ingredientes. Cancelar después de iniciar la preparación no devuelve existencias."
+    "solo si cada producto tiene receta completa y hay existencia suficiente. Rollitos de "
+    "sabores descuenta según los sabores del detalle (4 unidades con un sabor; 2 y 2 con "
+    "dos). Si falta la receta o los sabores, el pedido sigue pendiente. Cancelar después "
+    "de iniciar la preparación no devuelve existencias."
 )
 
 AVANCES = {

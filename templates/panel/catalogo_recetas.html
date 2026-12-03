@@ -64,7 +64,7 @@
         {% if not receta_compuesta_pendiente %}
           <a class="ui-boton ui-boton--principal" href="{% url 'inventario_receta_nueva' %}?producto={{ producto.pk }}">+ Configurar receta general</a>
         {% else %}
-          <p class="ayuda">Composición por sabores pendiente; no se aplica una receta única.</p>
+          <p class="ayuda">Sin receta única: el consumo usa las recetas de cada sabor (4 u con uno; 2 y 2 con dos).</p>
         {% endif %}
       </div>
     </section>

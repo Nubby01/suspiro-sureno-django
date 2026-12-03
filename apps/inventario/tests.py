@@ -261,7 +261,7 @@ class InventarioProduccionTests(TestCase):
         self.assertEqual(insumo.existencia, Decimal("50"))
         self.assertIsNone(VarianteProducto.objects.get(pk=self.variante.pk).precio)
 
-    def test_sin_stock_sin_receta_y_rollitos_no_descuentan(self):
+    def test_sin_stock_sin_receta_y_caja_sin_receta_unica(self):
         insumo = self._insumo()
         self._entrada(insumo, "5", "poca")
         self.insumo = insumo
@@ -289,13 +289,108 @@ class InventarioProduccionTests(TestCase):
                 rendimiento=Decimal("1"),
                 unidad="g",
             )
-        pedido_caja = self._pedido(cantidad=1, detalle="Rollo de canela y Rollo de frambuesa", producto=caja)
+        pedido_caja = self._pedido(cantidad=1, detalle="", producto=caja)
         with self.assertRaises(ValidationError):
             cambiar_estado(pedido=pedido_caja, estado="en_preparacion", usuario=self.ayudante)
         insumo.refresh_from_db()
         self.assertEqual(insumo.existencia, Decimal("5"))
         self.assertEqual(pedido_caja.estado, Pedido.Estado.RECIBIDO)
         self.assertEqual(Producto.objects.filter(slug="rollitos-de-sabores").count(), 1)
+
+    def _sabor(self, nombre, slug):
+        return crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre=nombre,
+            slug=slug,
+            precio=None,
+        )
+
+    def test_rollitos_un_sabor_descuenta_cuatro(self):
+        harina = self._insumo(nombre="Harina caja")
+        self._entrada(harina, "100", "entrada-caja-1")
+        canela = self._sabor("Rollo de canela", "rollo-de-canela")
+        agregar_ingrediente(
+            producto=canela,
+            variante=None,
+            insumo=harina,
+            cantidad=Decimal("10"),
+            rendimiento=Decimal("1"),
+            unidad="g",
+        )
+        caja = crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre="Rollitos de sabores",
+            slug="rollitos-de-sabores",
+            precio=None,
+        )
+        pedido = self._pedido(cantidad=1, detalle="Rollo de canela", producto=caja)
+        diag = diagnosticar_lineas_preparacion(pedido=pedido)
+        self.assertTrue(diag[0]["ok"])
+        self.assertEqual(diag[0]["codigo"], "ok")
+        cambiar_estado(pedido=pedido, estado="en_preparacion", usuario=self.administradora)
+        harina.refresh_from_db()
+        self.assertEqual(harina.existencia, Decimal("60"))
+        self.assertEqual(ConsumoPedido.objects.filter(pedido=pedido).count(), 1)
+
+    def test_rollitos_dos_sabores_descuenta_dos_y_dos(self):
+        harina = self._insumo(nombre="Harina mix")
+        azucar = self._insumo(nombre="Azúcar mix")
+        self._entrada(harina, "100", "entrada-mix-h")
+        self._entrada(azucar, "100", "entrada-mix-a")
+        canela = self._sabor("Rollo de canela", "rollo-de-canela")
+        oreo = self._sabor("Rollo Oreo", "rollo-oreo")
+        agregar_ingrediente(
+            producto=canela,
+            variante=None,
+            insumo=harina,
+            cantidad=Decimal("10"),
+            rendimiento=Decimal("1"),
+            unidad="g",
+        )
+        agregar_ingrediente(
+            producto=oreo,
+            variante=None,
+            insumo=azucar,
+            cantidad=Decimal("5"),
+            rendimiento=Decimal("1"),
+            unidad="g",
+        )
+        caja = crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre="Rollitos de sabores",
+            slug="rollitos-de-sabores",
+            precio=None,
+        )
+        pedido = self._pedido(
+            cantidad=1,
+            detalle="Rollo de canela y Rollo Oreo",
+            producto=caja,
+        )
+        cambiar_estado(pedido=pedido, estado="en_preparacion", usuario=self.ayudante)
+        harina.refresh_from_db()
+        azucar.refresh_from_db()
+        self.assertEqual(harina.existencia, Decimal("80"))
+        self.assertEqual(azucar.existencia, Decimal("90"))
+        self.assertEqual(ConsumoPedido.objects.filter(pedido=pedido).count(), 1)
+
+    def test_rollitos_sin_receta_de_sabor_bloquea(self):
+        canela = self._sabor("Rollo de canela", "rollo-de-canela")
+        caja = crear_producto_con_variante_inicial(
+            categoria=self.categoria,
+            nombre="Rollitos de sabores",
+            slug="rollitos-de-sabores",
+            precio=None,
+        )
+        pedido = self._pedido(cantidad=1, detalle="Rollo de canela", producto=caja)
+        with self.assertRaisesMessage(ValidationError, "Falta la receta"):
+            cambiar_estado(pedido=pedido, estado="en_preparacion", usuario=self.administradora)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.RECIBIDO)
+        self.assertFalse(ConsumoPedido.objects.exists())
+        diag = diagnosticar_lineas_preparacion(pedido=pedido)
+        self.assertFalse(diag[0]["ok"])
+        self.assertEqual(diag[0]["codigo"], "sin_receta")
+        self.assertEqual(canela.slug, "rollo-de-canela")
 
     def test_permisos_csrf_y_admin(self):
         self.client.force_login(self.ayudante)
